@@ -17,6 +17,7 @@ import { esc, botao, templateLiaEmail, linksPorTipo, enderecoResposta, remetente
 import { proximoFollowup, mensagemFollowup, ETAPAS_FOLLOWUP, LIMITE_DIARIO_UNIDADE, MAX_FOLLOWUPS } from "./crmFollowup";
 import { reativacaoDevida, ativacaoPortalDevida, vagaPrecisaShortlist, lembreteEntrevistaDevido, MAX_REATIVACOES, MAX_AVISOS_PORTAL, MAX_CONVITES_ESTUDANTE_SEMANA, SCORE_MINIMO_CONVITE, TAMANHO_SHORTLIST } from "./engajamento";
 import { rankear } from "@/lib/matching/matching";
+import { variantesCidade, mesmaCidade, ufValida } from "@/lib/matching/regiao";
 import { TEXTO_CONTATO_HUMANO, MARCADOR_CONTATO_HUMANO, pendenteContatoHumano, linkApresentacao } from "@/lib/crm/contatoHumano";
 import { estadoPausa, textoLembreteSales, TIPO_PAUSA, TIPO_RETOMADA } from "@/lib/alizo/limiteProspeccao";
 import { semestralDevida, marcoFim, limiteDoisAnosAcumulado, pesquisaDevida, vagaParadaDevida, retornoEmpresaDevido, COBRANCA_ESCALA_UNIDADE, MAX_COBRANCAS_SEMESTRAL } from "./cicloRegras";
@@ -763,15 +764,34 @@ type VagaConvite = { id: string; titulo: string; descricao?: string | null; curs
 
 /** Convida os melhores candidatos (por matching) para UMA vaga e devolve quantos foram convidados. */
 async function convidarEstudantesDaVaga(ctx: Ctx, r: Resultado, v: VagaConvite, porEmail: Map<string, number>): Promise<{ convidados: number; elegiveis: number }> {
-  const [jaInscritos, jaConvidados, estudantes] = await Promise.all([
+  // Região da vaga (cidade/UF; se faltar, cai para a cidade da unidade). O estudante pode ser de QUALQUER unidade (ou sem unidade).
+  let cidadeRef = v.cidade, ufRef = ufValida(v.uf);
+  if (!cidadeRef) {
+    const un = await prisma.franchise.findUnique({ where: { id: v.franchiseId }, select: { cidade: true, uf: true } });
+    cidadeRef = un?.cidade || null; ufRef = ufRef || ufValida(un?.uf);
+  }
+  const campos = { id: true, name: true, email: true, curso: true, cidade: true, uf: true, semestre: true, periodo: true, discResult: true, habilidades: true, celular: true, curriculo: true } as const;
+  const vars = variantesCidade(cidadeRef);
+  const [jaInscritos, jaConvidados, daUnidade, daCidade] = await Promise.all([
     prisma.application.findMany({ where: { vacancyId: v.id }, select: { studentId: true } }),
     prisma.automacaoEnvio.findMany({ where: { tipo: "CONVITE_VAGA", refId: v.id }, select: { destinatario: true } }),
-    prisma.student.findMany({
-      where: { franchiseId: v.franchiseId, status: "DISPONIVEL" },
-      select: { id: true, name: true, email: true, curso: true, cidade: true, uf: true, semestre: true, periodo: true, discResult: true, habilidades: true, celular: true, curriculo: true },
-      take: 500,
-    }),
+    prisma.student.findMany({ where: { franchiseId: v.franchiseId, status: "DISPONIVEL" }, select: campos, take: 500 }),
+    vars.length
+      ? prisma.student.findMany({
+          where: { status: "DISPONIVEL", OR: vars.map(c => ({ cidade: { startsWith: c, mode: "insensitive" as const } })) },
+          select: campos, take: 1000,
+        })
+      : Promise.resolve([] as any[]),
   ]);
+  const porId = new Map<string, (typeof daUnidade)[number]>();
+  for (const e of daUnidade) porId.set(e.id, e);
+  for (const e of daCidade) if (mesmaCidade(e.cidade, cidadeRef)) porId.set(e.id, e);
+  // Sem candidatos suficientes na cidade/unidade: completa com o mesmo estado (UF válida), qualquer unidade.
+  if (porId.size < TAMANHO_SHORTLIST * 3 && ufRef) {
+    const doEstado = await prisma.student.findMany({ where: { status: "DISPONIVEL", uf: { equals: ufRef, mode: "insensitive" } }, select: campos, take: 1000 });
+    for (const e of doEstado) porId.set(e.id, e);
+  }
+  const estudantes = Array.from(porId.values());
   const inscritos = new Set(jaInscritos.map(a => a.studentId));
   const convidados = new Set(jaConvidados.map(c => normalizarEmail(c.destinatario)));
   const elegiveis = estudantes.filter(e =>
