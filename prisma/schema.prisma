@@ -1460,3 +1460,61 @@ model VisitaEmpresa {
   @@index([franchiseId, visitadaEm])
   @@map("visitas_empresa")
 }
+
+// ─── TERRITÓRIO (CRM Franquias): dados do IBGE por município + ocupação por unidade ───
+// População: Censo 2022 (e 2010 p/ crescimento). Empresas: CEMPRE. PIB: Contas Regionais.
+// Regra de capacidade: 1 unidade a cada 200 mil habitantes (ver lib/territorio/capacidade.ts).
+model TerritorioMunicipio {
+  codigoIbge    String   @id
+  nome          String
+  uf            String
+  populacao     Int?
+  populacao2010 Int?
+  empresas      Int?
+  empresasAno   Int?
+  pibMil        Float?   // PIB a preços correntes, em mil reais
+  pibAno        Int?
+  latitude      Float?
+  longitude     Float?
+  chave         String   @default("") // nome sem acento/caixa, para busca
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  ocupacoes     TerritorioOcupacao[]
+  subareas      TerritorioSubarea[]
+
+  @@index([uf])
+  @@index([chave])
+  @@map("territorio_municipios")
+}
+
+// Bairros (Censo 2022) ou, onde o IBGE não delimitou bairros, distritos. População oficial.
+model TerritorioSubarea {
+  id         String              @id   // código do bairro/distrito no IBGE
+  codigoIbge String
+  nome       String
+  chave      String
+  populacao  Int?
+  tipo       String              @default("BAIRRO") // BAIRRO | DISTRITO
+  municipio  TerritorioMunicipio @relation(fields: [codigoIbge], references: [codigoIbge], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([codigoIbge])
+  @@index([chave])
+  @@map("territorio_subareas")
+}
+
+// Uma unidade ocupa um município (inteiro ou só um bairro). Bairro vazio = município inteiro.
+model TerritorioOcupacao {
+  id          String              @id @default(cuid())
+  codigoIbge  String
+  franchiseId String?             // unidade da rede (null = reservado a um lead em negociação)
+  leadId      String?             // lead de franquia que reservou a região
+  bairro      String?
+  tipo        String              @default("ATIVA") // ATIVA | RESERVADA
+  observacao  String?
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+  municipio   TerritorioMunicipio @relation(fields: [codigoIbge], references: [codigoIbge], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([codigoIbge])
+  @@index([franchiseId])
+  @@map("territorio_ocupacoes")
+}

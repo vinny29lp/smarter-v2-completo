@@ -191,6 +191,9 @@ export default function FranquiaCrmPage() {
           <p className="text-sm text-slate-500 mt-0.5">Pipeline de vendas de unidades Smarter</p>
         </div>
         <div className="flex gap-2 flex-wrap">
+          <Link href="/dashboard/franquia-crm/territorio">
+            <Button variant="ghost" className="text-sm">🗺️ Território</Button>
+          </Link>
           <Link href="/dashboard/franquia-crm/importar">
             <Button variant="ghost" className="text-sm">📥 Importar CSV</Button>
           </Link>
