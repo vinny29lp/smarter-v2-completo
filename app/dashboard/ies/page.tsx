@@ -10,15 +10,20 @@ const statusCor: Record<string, string> = {
   PENDENTE: "bg-amber-100 text-amber-700",
   CANCELADO: "bg-red-100 text-red-700",
   AGUARDANDO_MINUTA: "bg-purple-100 text-purple-700",
+  JA_POSSUI: "bg-teal-100 text-teal-700",
+  EM_CONTATO: "bg-sky-100 text-sky-700",
 };
 const statusLabel: Record<string, string> = {
   FIRMADO: "✅ Firmado",
   PENDENTE: "⏳ Aguardando",
   CANCELADO: "❌ Cancelado",
   AGUARDANDO_MINUTA: "📋 Minuta Própria",
+  JA_POSSUI: "✅ Já possui convênio",
+  EM_CONTATO: "💬 Em contato com a equipe",
 };
 
 type Aba = "lista" | "acompanhamento";
+const confirmados = (st: string) => st === "FIRMADO" || st === "JA_POSSUI";
 
 export default function IESListPage() {
   const { data: session } = useSession();
@@ -62,13 +67,15 @@ export default function IESListPage() {
       || i.name.toLowerCase().includes(busca.toLowerCase())
       || (i.cidade || "").toLowerCase().includes(busca.toLowerCase())
       || (i.coordenador || "").toLowerCase().includes(busca.toLowerCase());
-    const matchStatus = filtroStatus === "todos" || i.convenioStatus === filtroStatus;
+    const matchStatus = filtroStatus === "todos" || i.convenioStatus === filtroStatus
+      || (filtroStatus === "CONFIRMADOS" && confirmados(i.convenioStatus))
+      || (filtroStatus === "FALTA" && ["PENDENTE", "EM_CONTATO", "AGUARDANDO_MINUTA"].includes(i.convenioStatus));
     const matchUnidade = filtroUnidade === "todas" || i.franchiseId === filtroUnidade;
     return matchBusca && matchStatus && matchUnidade;
   });
 
-  const totalFirmados = institutions.filter(i => i.convenioStatus === "FIRMADO").length;
-  const totalPendentes = institutions.filter(i => i.convenioStatus === "PENDENTE").length;
+  const totalFirmados = institutions.filter(i => confirmados(i.convenioStatus)).length;
+  const totalPendentes = institutions.filter(i => i.convenioStatus === "PENDENTE" || i.convenioStatus === "EM_CONTATO").length;
   const totalAguardandoMinuta = institutions.filter(i => i.convenioStatus === "AGUARDANDO_MINUTA").length;
 
   const diasDesdeEnvio = (enviadoEm: string | null) => {
@@ -94,8 +101,8 @@ export default function IESListPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
           ["Total de convites", institutions.length, "text-slate-700"],
-          ["Convênios firmados", totalFirmados, "text-emerald-600"],
-          ["Aguardando resposta", totalPendentes, "text-amber-600"],
+          ["Convênio confirmado", totalFirmados, "text-emerald-600"],
+          ["Falta finalizar", totalPendentes, "text-amber-600"],
           ["Minuta própria", totalAguardandoMinuta, "text-purple-600"],
         ].map(([label, value, cor]) => (
           <div key={label as string} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
@@ -128,7 +135,11 @@ export default function IESListPage() {
           className="border-2 border-slate-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-[#0f2a5e] bg-white">
           <option value="todos">Todos os status</option>
           <option value="PENDENTE">Aguardando</option>
+          <option value="CONFIRMADOS">✅ Convênio confirmado (firmado ou já existente)</option>
+          <option value="FALTA">⏳ Falta finalizar o convênio</option>
           <option value="FIRMADO">Firmados</option>
+          <option value="JA_POSSUI">Já possui (informado por e-mail)</option>
+          <option value="EM_CONTATO">Em contato com a equipe</option>
           <option value="AGUARDANDO_MINUTA">Minuta Própria</option>
           <option value="CANCELADO">Cancelados</option>
         </select>

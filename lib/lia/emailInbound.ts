@@ -49,11 +49,11 @@ export function emailDe(campo: string | null | undefined): string {
 }
 
 /** Parse tolerante da resposta JSON do modelo. */
-export function lerDecisaoIA(txt: string): { acao: "responder" | "encaminhar"; resposta: string; topicos: string[] } | null {
+export function lerDecisaoIA(txt: string): { acao: "responder" | "encaminhar"; resposta: string; topicos: string[]; resumo: string } | null {
   try {
     const bruto = txt.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
     const j = JSON.parse(bruto);
     if (j.acao !== "responder" && j.acao !== "encaminhar") return null;
-    return { acao: j.acao, resposta: String(j.resposta || "").slice(0, 2500), topicos: Array.isArray(j.topicos) ? j.topicos.map(String) : [] };
+    return { acao: j.acao, resposta: String(j.resposta || "").slice(0, 2500), topicos: Array.isArray(j.topicos) ? j.topicos.map(String) : [], resumo: String(j.resumo || "").slice(0, 300) };
   } catch { return null; }
 }

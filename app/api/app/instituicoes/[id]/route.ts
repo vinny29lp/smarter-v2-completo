@@ -14,6 +14,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
   const inst = await prisma.institution.findUnique({ where: { id: params.id } });
   if (!inst) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // O documento de convênio é privado: só o admin (franqueadora) enxerga que existe.
+  if (session.user.role !== "FRANQUEADORA") { const x: any = inst; delete x.convenioDocPath; delete x.convenioDocNome; delete x.convenioDocEm; delete x.convenioObs; }
   return NextResponse.json({ instituicao: inst });
 }
 

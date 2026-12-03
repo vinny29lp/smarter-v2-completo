@@ -8,6 +8,7 @@ import { LiaWidget } from "@/components/lia/LiaWidget";
 import { CentralAcoes } from "@/components/lia/CentralAcoes";
 import { SupportWidget } from "@/components/support/SupportWidget";
 import { CoachTreino } from "@/components/lia/CoachTreino";
+import { CaixaLiaAlerta } from "@/components/lia/CaixaLiaAlerta";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -78,6 +79,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       {(role === "FRANQUEADO" || role === "FUNCIONARIO") && <CentralAcoes financeiro={role === "FRANQUEADO"} />}
       {role === "FRANQUEADO" && <LiaWidget contexto="FRANQUEADO" />}
       {emTreino && <CoachTreino />}
+      {role === "FRANQUEADORA" && <CaixaLiaAlerta />}
       {role !== "FRANQUEADO" && <SupportWidget />}
     </div>
   );

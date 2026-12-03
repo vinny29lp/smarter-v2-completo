@@ -10,12 +10,16 @@ const statusCor: Record<string, string> = {
   PENDENTE: "bg-amber-100 text-amber-700 border-amber-200",
   CANCELADO: "bg-red-100 text-red-700 border-red-200",
   AGUARDANDO_MINUTA: "bg-purple-100 text-purple-700 border-purple-200",
+  JA_POSSUI: "bg-teal-100 text-teal-700 border-teal-200",
+  EM_CONTATO: "bg-sky-100 text-sky-700 border-sky-200",
 };
 const statusLabel: Record<string, string> = {
   FIRMADO: "✅ Convênio Firmado",
   PENDENTE: "⏳ Aguardando resposta",
   CANCELADO: "❌ Cancelado",
   AGUARDANDO_MINUTA: "📋 Minuta própria em análise",
+  JA_POSSUI: "✅ Já possui convênio",
+  EM_CONTATO: "💬 Em contato com a equipe",
 };
 
 export default function IESDetalhePage() {
@@ -27,6 +31,7 @@ export default function IESDetalhePage() {
   const [loading, setLoading] = useState(true);
   const [linkCopiado, setLinkCopiado] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [docMsg, setDocMsg] = useState("");
   const [feedbackEmail, setFeedbackEmail] = useState<{ ok: boolean; msg: string } | null>(null);
 
   useEffect(() => {
@@ -66,6 +71,26 @@ export default function IESDetalhePage() {
       setFeedbackEmail({ ok: false, msg: "Erro ao enviar convite." });
     }
     setEnviando(false);
+  };
+
+  const abrirDoc = async () => {
+    const r = await fetch(`/api/app/instituicoes/${id}/convenio-doc`); const j = await r.json().catch(() => ({}));
+    if (r.ok && j.url) window.open(j.url, "_blank"); else setDocMsg(j.error || "Não foi possível abrir.");
+  };
+  const anexarDoc = async (f: File | null) => {
+    if (!f) return; setDocMsg("Enviando…");
+    const fd = new FormData(); fd.set("arquivo", f);
+    const r = await fetch(`/api/app/instituicoes/${id}/convenio-doc`, { method: "POST", body: fd }); const j = await r.json().catch(() => ({}));
+    if (r.ok) { setIes((p: any) => ({ ...p, convenioDocNome: f.name, convenioDocEm: new Date().toISOString() })); setDocMsg("✅ Documento anexado (só você vê)."); } else setDocMsg(j.error || "Falha ao anexar.");
+  };
+  const removerDoc = async () => {
+    if (!confirm("Remover o documento de convênio anexado?")) return;
+    const r = await fetch(`/api/app/instituicoes/${id}/convenio-doc`, { method: "DELETE" });
+    if (r.ok) { setIes((p: any) => ({ ...p, convenioDocNome: null, convenioDocEm: null })); setDocMsg("Documento removido."); }
+  };
+  const mudarStatus = async (status: string) => {
+    const r = await fetch(`/api/app/instituicoes/${id}/convenio`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+    if (r.ok) setIes((p: any) => ({ ...p, convenioStatus: status })); else setDocMsg("Não foi possível alterar o status.");
   };
 
   if (loading) return <div className="py-20 text-center text-slate-400">Carregando...</div>;
@@ -179,6 +204,30 @@ export default function IESDetalhePage() {
                 {ies.assinanteEmail && <p className="text-slate-700 text-xs">{ies.assinanteEmail}</p>}
                 {ies.convenioAssinadoEm && <p className="text-xs text-slate-400 mt-2">📅 {new Date(ies.convenioAssinadoEm).toLocaleString("pt-BR")}</p>}
               </div>
+            </div>
+          )}
+
+          {isFranqueadora && (
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+              <h2 className="text-xs font-bold text-slate-400 uppercase mb-3">🔒 Convênio (somente admin)</h2>
+              {ies.convenioConfirmadoPor && <p className="text-xs text-slate-500 mb-2">Confirmado por {ies.convenioConfirmadoPor === "LIA_EMAIL" ? "a Lia (resposta por e-mail)" : ies.convenioConfirmadoPor === "ADMIN" ? "você" : ies.convenioConfirmadoPor}{ies.convenioConfirmadoEm ? ` em ${new Date(ies.convenioConfirmadoEm).toLocaleDateString("pt-BR")}` : ""}.</p>}
+              {ies.convenioObs && <p className="text-xs text-slate-500 mb-2 italic line-clamp-4">“{ies.convenioObs}”</p>}
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {(["JA_POSSUI", "FIRMADO", "PENDENTE", "CANCELADO"] as const).filter(st => st !== ies.convenioStatus).map(st => (
+                  <button key={st} onClick={() => mudarStatus(st)} className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">Marcar: {statusLabel[st]}</button>
+                ))}
+              </div>
+              {ies.convenioDocNome ? (
+                <div className="flex items-center gap-2 text-sm">
+                  <button onClick={abrirDoc} className="font-bold text-[#0f2a5e] underline truncate">📎 {ies.convenioDocNome}</button>
+                  <button onClick={removerDoc} className="text-xs text-red-500">remover</button>
+                </div>
+              ) : <p className="text-xs text-slate-400 mb-1">Nenhum documento de convênio anexado.</p>}
+              <label className="mt-2 inline-block cursor-pointer text-xs font-bold px-3 py-2 rounded-xl border-2 border-[#0f2a5e] text-[#0f2a5e]">
+                {ies.convenioDocNome ? "Trocar documento" : "Anexar documento do convênio"}
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" className="hidden" onChange={e => anexarDoc(e.target.files?.[0] || null)} />
+              </label>
+              {docMsg && <p className="text-xs text-slate-500 mt-2">{docMsg}</p>}
             </div>
           )}
 

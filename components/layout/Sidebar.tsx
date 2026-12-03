@@ -55,6 +55,7 @@ const navByRole: Record<string, {href:string;label:string;icon:any;badge?:number
     {href:"/dashboard/franqueados",label:"Franqueados",icon:Users},
     {href:"/dashboard/lixeira",label:"Lixeira 🗑️",icon:Shield},
     {href:"/dashboard/engajamento",label:"Engajamento",icon:Activity},
+    {href:"/dashboard/lia-caixa",label:"Caixa da Lia 📨",icon:Activity},
   ],[
     {href:"/dashboard/empresas",label:"Empresas",icon:Building2},
     {href:"/dashboard/estudantes",label:"Estudantes",icon:GraduationCap},

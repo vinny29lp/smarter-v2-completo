@@ -24,7 +24,7 @@ export async function getApiKey(): Promise<string | null> {
 type EmailAttachment = {
   filename: string;
   content: string;   // base64
-  content_id: string;
+  content_id?: string;
 };
 
 // ── Extract base64 from data URI or fetch from URL ───────────────

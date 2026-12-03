@@ -35,6 +35,8 @@ export async function GET(req: Request) {
         token: true, convenioStatus: true, convenioAssinadoEm: true,
         conviteEnviadoEm: true, assinanteName: true, assinanteEmail: true,
         franchiseId: true, createdAt: true, updatedAt: true,
+        convenioConfirmadoPor: true, convenioConfirmadoEm: true,
+        ...(role === "FRANQUEADORA" ? { convenioObs: true, convenioDocNome: true, convenioDocEm: true } : {}),
       },
     });
 

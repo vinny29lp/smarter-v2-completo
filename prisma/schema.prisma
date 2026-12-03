@@ -186,6 +186,13 @@ model Institution {
   conviteEnviadoPor    String?   // userId do franqueado
   // Credenciais de acesso ao portal IES (geradas após assinar convênio)
   portalSenha          String?   // bcrypt hash da senha enviada por email
+  // Convênio já existente / confirmado pela Lia (resposta por e-mail) e documento anexado (SOMENTE admin vê)
+  convenioConfirmadoPor String?  // LIA_EMAIL | ADMIN | PORTAL
+  convenioConfirmadoEm  DateTime? @db.Timestamptz(6)
+  convenioObs           String?
+  convenioDocPath       String?  // caminho no bucket privado "convenios-ies"
+  convenioDocNome       String?
+  convenioDocEm         DateTime? @db.Timestamptz(6)
   // ─────────────────────────────────────────────────────────────────────────────
 
   // Migração do sistema antigo (IES já é global — usado apenas para auditoria/trilha)
@@ -201,6 +208,36 @@ model Institution {
   @@index([convenioStatus])
   @@index([token])
   @@map("institutions")
+}
+
+// Caixa da Lia: e-mails recebidos que precisam de decisão humana (ou que a Lia resolveu e o admin acompanha)
+model LiaCaixa {
+  id            String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  status        String    @default("AGUARDA_HUMANO") // AGUARDA_HUMANO | RESOLVIDA_LIA | RESPONDIDA | DESCARTADA
+  contatoTipo   String    @default("OUTRO")          // IES | EMPRESA | ESTUDANTE | OUTRO
+  contatoId     String?
+  contatoNome   String?
+  remetente     String
+  assunto       String?
+  texto         String
+  messageId     String?
+  envioId       String?
+  franchiseId   String?
+  instituicaoId String?
+  intencao      String?
+  motivo        String?   // por que a Lia chamou um humano
+  resumoIA      String?
+  rascunhoIA    String?
+  respostaTexto String?
+  respostaPor   String?
+  respostaEm    DateTime? @db.Timestamptz(6)
+  respostaAnexos Json?
+  acaoLia       String?   // o que a Lia fez sozinha (ex.: "Marcou convênio como já existente")
+
+  @@index([status, createdAt])
+  @@index([remetente])
+  @@map("lia_caixa")
 }
 
 // Documentos institucionais da Smarter disponibilizados para as IES baixarem
