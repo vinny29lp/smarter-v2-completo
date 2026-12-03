@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 
-interface Passo { id: string; titulo: string; lia: string; obrigatorio: boolean; tipo: "automatico" | "manual"; feito: boolean; detalhe?: string; acao?: { rotulo: string; href: string } }
+interface Passo { id: string; titulo: string; lia: string; obrigatorio: boolean; tipo: "automatico" | "manual" | "pratica"; feito: boolean; detalhe?: string; como?: string[]; tarefa?: string; acao?: { rotulo: string; href: string } }
 interface Estado {
   unidade: { nome: string; responsavel: string; endereco?: string; cep?: string; cidade?: string; uf?: string; whatsapp?: string; telefone?: string };
   regioes: { cidade: string; uf?: string; bairro?: string }[]; obrigatorio: boolean; concluidoEm: string | null;
-  mesAberto: boolean; passos: Passo[]; concluido: boolean; feitos: number; total: number; podeEditar: boolean;
+  mesAberto: boolean; treinoIniciadoEm?: string | null; passos: Passo[]; concluido: boolean; feitos: number; total: number; podeEditar: boolean;
 }
 
 export function OnboardingLia({ podeEditar }: { podeEditar: boolean }) {
@@ -52,7 +52,7 @@ export function OnboardingLia({ podeEditar }: { podeEditar: boolean }) {
             <div>
               <p className="text-xs font-semibold text-[#f5c400] tracking-wide">LIA · SUA ASSISTENTE</p>
               <h1 className="text-2xl font-bold mt-1">Bem-vindo, {e.unidade.responsavel.split(" ")[0]}! Vamos deixar a {e.unidade.nome} pronta.</h1>
-              <p className="text-sm text-blue-100 mt-2">Eu vou te guiar passo a passo. Quando tudo estiver verde, o sistema inteiro é liberado e os funcionários digitais — eu (Lia, administrativo e RH) e o Victor (Sales, comercial) — começam a trabalhar com você.</p>
+              <p className="text-sm text-blue-100 mt-2">Este é o treinamento completo do sistema e leva cerca de 20 minutos: eu te mostro cada tela, você usa de verdade com dados de teste, e no final eu apago tudo. O sistema só é liberado quando o treinamento terminar; depois disso eu (Lia, administrativo e RH) e o Victor (Sales, comercial) começamos a trabalhar com você.</p>
             </div>
             <button onClick={() => signOut({ callbackUrl: "/login" })} className="text-xs text-blue-200 hover:text-white whitespace-nowrap">Sair</button>
           </div>
@@ -91,11 +91,22 @@ export function OnboardingLia({ podeEditar }: { podeEditar: boolean }) {
                     <p className="mt-2 text-sm text-slate-700"><b>Sua região:</b> {e.regioes.map(r => (r.bairro ? r.bairro + ", " : "") + r.cidade).join(" · ")}</p>
                   )}
 
-                  {!p.feito && podeEditar && p.tipo === "manual" && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {p.acao && e.concluidoEm && <a href={p.acao.href} target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-[#0f2a5e]">{p.acao.rotulo} ↗</a>}
-                      <button disabled={busy} onClick={() => enviar({ passo: p.id })} className="rounded-xl bg-[#0f2a5e] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Entendi, próximo passo</button>
+                  {p.como && emFoco && <ul className="mt-2 list-disc pl-5 text-sm text-slate-600 space-y-1">{p.como.map((c, k) => <li key={k}>{c}</li>)}</ul>}
+                  {p.tarefa && emFoco && <p className="mt-2 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900"><b>Sua tarefa:</b> {p.tarefa}</p>}
+
+                  {!p.feito && podeEditar && p.id === "compromisso" && (
+                    <div className="mt-3">
+                      <button disabled={busy} onClick={async () => { await enviar({ passo: "compromisso" }); }} className="rounded-xl bg-[#f5c400] px-5 py-2.5 text-sm font-black text-[#0f2a5e] disabled:opacity-50">Reservei 20 minutos, vamos começar</button>
                     </div>
+                  )}
+
+                  {!p.feito && podeEditar && p.id !== "compromisso" && p.acao && emFoco && e.treinoIniciadoEm && (p.tipo === "manual" || p.tipo === "pratica") && (
+                    <div className="mt-3">
+                      <a href={p.acao.href} className="inline-block rounded-xl bg-[#0f2a5e] px-4 py-2 text-sm font-bold text-white">{p.acao.rotulo} — a Lia te guia lá →</a>
+                    </div>
+                  )}
+                  {!p.feito && podeEditar && p.id === "tour_lia" && emFoco && (
+                    <div className="mt-3"><button disabled={busy} onClick={() => enviar({ passo: p.id })} className="rounded-xl bg-[#0f2a5e] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Entendi, próximo passo</button></div>
                   )}
                 </div>
               </div>
@@ -111,7 +122,7 @@ export function OnboardingLia({ podeEditar }: { podeEditar: boolean }) {
               {podeEditar && <button disabled={busy} onClick={liberar} className="mt-4 rounded-xl bg-[#f5c400] px-6 py-3 text-sm font-black text-[#0f2a5e] disabled:opacity-50">Liberar meu sistema</button>}
             </>
           ) : (
-            <p className="text-sm text-slate-500">Conclua os passos obrigatórios acima para liberar o sistema.</p>
+            <p className="text-sm text-slate-500">O sistema só é liberado quando você concluir o treinamento completo (cerca de 20 minutos). Conclua todos os passos acima.</p>
           )}
         </div>
       </div>

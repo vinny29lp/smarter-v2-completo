@@ -8,7 +8,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-response";
-import { statusPassos, PASSOS_MANUAIS, normalizarRegioes } from "@/lib/onboarding/regras";
+import { statusPassos, PASSOS_MANUAIS, PASSOS_PRATICA, CHAVE_TREINO_INICIADO, normalizarRegioes } from "@/lib/onboarding/regras";
+import { verificarPratica, limparDadosTreino, resumoTreino, type Pratica } from "@/lib/onboarding/treino";
 import { provisionarAlizoDaFranquia } from "@/lib/alizo/provisionar";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,9 @@ async function carregar(franchiseId: string) {
   const st = statusPassos({
     franchise: f, regioes, passosManuais: (f.onboardingPassos as any) || {}, alizoMapeada: !!mapa, mesAberto: !!abertura,
   });
-  return { f, st, regioes };
+  const iniciou = ((f.onboardingPassos as any) || {})[CHAVE_TREINO_INICIADO];
+  const treinoDesde: Date | null = iniciou ? new Date(iniciou) : null;
+  return { f, st, regioes, treinoDesde };
 }
 
 export async function GET() {
@@ -39,12 +42,13 @@ export async function GET() {
     }
     const c = await carregar(franchiseId);
     if (!c) return NextResponse.json({ error: "Unidade não encontrada" }, { status: 404 });
-    const { f, st, regioes } = c;
+    const { f, st, regioes, treinoDesde } = c;
+    const resumo = treinoDesde && !c.st.passos.find(p => p.id === "limpeza")?.feito ? await resumoTreino(franchiseId, treinoDesde).catch(() => null) : null;
     const mesAberto = !!st.passos.find(p => p.id === "abrir_mes")?.feito;
     return NextResponse.json({
       unidade: { nome: f.name, responsavel: f.responsavel, endereco: f.endereco, cep: f.cep, cidade: f.cidade, uf: f.uf, whatsapp: f.whatsapp, telefone: f.telefone },
       regioes, obrigatorio: !!f.onboardingObrigatorio, concluidoEm: f.onboardingConcluidoEm,
-      podeEditar: role === "FRANQUEADO", mesAberto, ...st,
+      podeEditar: role === "FRANQUEADO", mesAberto, treinoIniciadoEm: treinoDesde, resumoTreino: resumo, ...st,
     });
   } catch (e) { return handleApiError(e, "ONBOARDING_GET"); }
 }
@@ -62,8 +66,32 @@ export async function POST(req: Request) {
     if (typeof body.passo === "string") {
       if (!PASSOS_MANUAIS.has(body.passo)) return NextResponse.json({ error: "Passo inválido." }, { status: 400 });
       const atual: any = await prisma.franchise.findUnique({ where: { id: franchiseId }, select: { onboardingPassos: true } as any });
-      const passos = { ...((atual?.onboardingPassos as any) || {}), [body.passo]: true };
+      const passos: any = { ...((atual?.onboardingPassos as any) || {}), [body.passo]: true };
+      // Começar o treino marca o relógio: tudo criado a partir daqui é dado de treino e será apagado no final.
+      if (body.passo === "compromisso" && !passos[CHAVE_TREINO_INICIADO]) passos[CHAVE_TREINO_INICIADO] = new Date().toISOString();
       await prisma.franchise.update({ where: { id: franchiseId }, data: { onboardingPassos: passos } as any });
+    } else if (typeof body.verificar === "string") {
+      if (!PASSOS_PRATICA.has(body.verificar) || body.verificar === "limpeza") return NextResponse.json({ error: "Passo inválido." }, { status: 400 });
+      const c0 = await carregar(franchiseId);
+      if (!c0?.treinoDesde) return NextResponse.json({ error: "Comece pelo primeiro passo (separar os 20 minutos)." }, { status: 409 });
+      const r = await verificarPratica(franchiseId, body.verificar as Pratica, c0.treinoDesde);
+      if (!r.ok) return NextResponse.json({ ok: false, conferido: false, mensagem: r.detalhe });
+      const passos = { ...((c0.f.onboardingPassos as any) || {}), [body.verificar]: true };
+      await prisma.franchise.update({ where: { id: franchiseId }, data: { onboardingPassos: passos } as any });
+      const c1 = await carregar(franchiseId);
+      return NextResponse.json({ ok: true, conferido: true, mensagem: r.detalhe, concluido: c1?.st.concluido ?? false });
+    } else if (body.limpar === true) {
+      const c0 = await carregar(franchiseId);
+      if (!c0?.treinoDesde) return NextResponse.json({ error: "O treinamento ainda não começou." }, { status: 409 });
+      const pendentes = c0.st.passos.filter(p => p.obrigatorio && p.id !== "limpeza" && !p.feito);
+      if (pendentes.length > 0) return NextResponse.json({ error: "Falta concluir: " + pendentes.map(p => p.titulo).join("; ") }, { status: 409 });
+      let apagados;
+      try { apagados = await limparDadosTreino(franchiseId, c0.treinoDesde); }
+      catch (e: any) { return NextResponse.json({ error: e?.message || "Não foi possível apagar os dados de treino." }, { status: 409 }); }
+      const passos = { ...((c0.f.onboardingPassos as any) || {}), limpeza: true };
+      await prisma.franchise.update({ where: { id: franchiseId }, data: { onboardingPassos: passos } as any });
+      const c1 = await carregar(franchiseId);
+      return NextResponse.json({ ok: true, apagados, concluido: c1?.st.concluido ?? false });
     } else if (body.dados && typeof body.dados === "object") {
       const d = body.dados;
       const s = (v: unknown, n: number) => (v === undefined ? undefined : String(v ?? "").trim().slice(0, n) || null);

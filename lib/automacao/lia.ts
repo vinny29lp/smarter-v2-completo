@@ -77,11 +77,21 @@ function contar(ctx: Ctx, franchiseId: string, k: Contador) {
   ctx.porUnidade.set(franchiseId, c);
 }
 
+/** Unidades em treinamento (onboarding obrigatório ainda não concluído): nada que elas cadastrem no treino gera e-mail da Lia. */
+let _emTreino: { em: number; ids: Set<string> } | null = null;
+async function unidadesEmTreino(): Promise<Set<string>> {
+  if (_emTreino && Date.now() - _emTreino.em < 60_000) return _emTreino.ids;
+  const rows: any[] = await prisma.franchise.findMany({ where: { onboardingObrigatorio: true, onboardingConcluidoEm: null } as any, select: { id: true } }).catch(() => []);
+  _emTreino = { em: Date.now(), ids: new Set(rows.map(r => r.id)) };
+  return _emTreino.ids;
+}
+
 async function enviar(ctx: Ctx, r: Resultado, p: {
   tipo: string; refId: string; para: string | null | undefined; assunto: string; titulo: string;
   corpo: string; detalhe: string; franchiseId: string; contador: Contador;
 }): Promise<boolean> {
   r.candidatos++;
+  if (p.franchiseId && (await unidadesEmTreino()).has(p.franchiseId)) return false;
   const email = normalizarEmail(p.para);
   if (!emailValido(email)) { r.semEmail++; return false; }
   if (ctx.optOut.has(email)) { r.optOut++; return false; }

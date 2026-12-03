@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { normalizarRegioes, regiaoComoTexto, regiaoDoDia, statusPassos, PASSOS_MANUAIS } from "./regras";
+import { normalizarRegioes, regiaoComoTexto, regiaoDoDia, statusPassos, PASSOS_MANUAIS as MANUAIS, PASSOS_PRATICA } from "./regras";
+const PASSOS_MANUAIS = new Set([...MANUAIS, ...PASSOS_PRATICA]);
 
 describe("regiões", () => {
   it("normaliza, remove vazias e duplicadas", () => {

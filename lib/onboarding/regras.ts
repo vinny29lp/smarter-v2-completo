@@ -38,41 +38,97 @@ export function regiaoDoDia(regioes: Regiao[], agora: Date): Regiao | null {
   return regioes[dia % regioes.length];
 }
 
-// ───────────── Passos do assistente ─────────────
+// ───────────── Passos do assistente (treinamento completo) ─────────────
 export type PassoId =
-  | "tour_hoje" | "dados_unidade" | "regiao" | "tour_empresas" | "tour_crm" | "tour_vagas" | "tour_contratos" | "tour_financeiro" | "abrir_mes" | "prospeccao";
+  | "compromisso" | "dados_unidade" | "regiao" | "tour_hoje"
+  | "pratica_empresa" | "pratica_crm" | "pratica_vaga" | "pratica_estudante" | "pratica_processo" | "pratica_contrato"
+  | "tour_assinaturas" | "tour_instituicoes" | "tour_financeiro" | "tour_trilha" | "tour_equipe" | "tour_lia"
+  | "limpeza" | "abrir_mes" | "prospeccao";
+
+export type TipoPasso = "automatico" | "manual" | "pratica";
 
 export interface Passo {
   id: PassoId; titulo: string; lia: string; obrigatorio: boolean;
-  /** automatico = calculado pelos dados; manual = o franqueado confirma que entendeu/fez */
-  tipo: "automatico" | "manual";
+  /** automatico = calculado pelos dados; manual = o franqueado confirma (na tela, quando é um tour); pratica = a Lia confere no banco que ele fez */
+  tipo: TipoPasso;
   acao?: { rotulo: string; href: string };
+  /** Como usar a tela (mostrado pelo coach da Lia enquanto ele está nela). */
+  como?: string[];
+  /** O que ele precisa fazer (prática) — a Lia confere no sistema. */
+  tarefa?: string;
 }
 
+export const MINUTOS_TREINAMENTO = 20;
+export const AVISO_LIBERACAO = "O sistema só é liberado quando você concluir o treinamento completo. Tudo o que criar no treino eu apago no final.";
+
 export const PASSOS: Passo[] = [
+  { id: "compromisso", tipo: "manual", obrigatorio: true, titulo: `Separe ${MINUTOS_TREINAMENTO} minutos para o treinamento`,
+    lia: `Oi! Eu sou a Lia. Antes de tudo: separe ${MINUTOS_TREINAMENTO} minutos sem interrupções. Vou te mostrar o sistema inteiro, tela por tela, e pedir para você usar de verdade (cadastrar uma empresa, uma vaga, um estudante, um contrato de teste). ${AVISO_LIBERACAO}` },
   { id: "dados_unidade", tipo: "automatico", obrigatorio: true, titulo: "Dados da sua unidade",
     lia: "Confira o endereço, o WhatsApp e o telefone da unidade. Eles aparecem nos e-mails e contratos e a Lia usa para falar em seu nome.",
     acao: { rotulo: "Completar dados da unidade", href: "/dashboard/configuracoes" } },
   { id: "regiao", tipo: "automatico", obrigatorio: true, titulo: "Região de atuação definida",
     lia: "A Smarter define as cidades e bairros em que a sua unidade atua. O Sales (Victor) prospecta SOMENTE nessa região. Se estiver vazia, fale com a Smarter." },
-  { id: "tour_hoje", tipo: "manual", obrigatorio: true, titulo: "Conhecer a tela Hoje",
-    lia: "A tela Hoje é o seu painel diário: mostra o que fazer primeiro (contatos com empresas, vagas, contratos). Abra todo dia de manhã e siga a ordem.",
+  { id: "tour_hoje", tipo: "manual", obrigatorio: true, titulo: "Tela Hoje: seu painel diário",
+    lia: "Esta é a tela que você abre todo dia de manhã. Ela mostra o que fazer primeiro, em ordem de prioridade.",
+    como: ["Os cartões do topo resumem empresas, vagas, contratos e cobranças que precisam de você.", "Cada item tem um botão que leva direto para a tela certa.", "Regra de ouro: comece sempre pelo que está em vermelho e siga a ordem."],
     acao: { rotulo: "Abrir a tela Hoje", href: "/dashboard/hoje" } },
-  { id: "tour_empresas", tipo: "manual", obrigatorio: true, titulo: "Conhecer Empresas e a apresentação",
-    lia: "Na aba Empresas você cadastra empresas e copia o link da apresentação comercial para enviar por WhatsApp. É o seu cartão de visitas.",
+  { id: "pratica_empresa", tipo: "pratica", obrigatorio: true, titulo: "Empresas: cadastre uma empresa de teste",
+    lia: "Tudo começa por uma empresa. Aqui você cadastra, acompanha e copia o link da apresentação comercial para mandar por WhatsApp.",
+    como: ["Clique em Nova empresa e preencha nome, CNPJ (pode ser fictício no treino), responsável e contato.", "Use o SEU e-mail e o SEU WhatsApp como contato, para nenhuma empresa real receber nada.", "Depois de salvar, abra a empresa e veja o link da apresentação comercial."],
+    tarefa: "Cadastre uma empresa chamada “Empresa Treino” com o seu e-mail.",
     acao: { rotulo: "Abrir Empresas", href: "/dashboard/empresas" } },
-  { id: "tour_crm", tipo: "manual", obrigatorio: true, titulo: "Conhecer o CRM",
-    lia: "O Sales traz empresas da sua região para o CRM e envia o primeiro e-mail. Você faz o contato humano: ligue ou mande WhatsApp com o link da apresentação.",
+  { id: "pratica_crm", tipo: "pratica", obrigatorio: true, titulo: "CRM: crie um lead e mova no funil",
+    lia: "O CRM é o funil de vendas da sua unidade. O Sales traz empresas da região e envia o primeiro e-mail; o contato humano (ligar, WhatsApp) é seu.",
+    como: ["Clique em Novo lead e preencha a empresa e o contato.", "Arraste o cartão entre as colunas conforme a conversa avança (novo lead → contato → reunião → proposta → fechado).", "Registre uma anotação e uma data de retorno: a Lia te lembra."],
+    tarefa: "Crie um lead “Lead Treino” e mova o cartão para outra etapa.",
     acao: { rotulo: "Abrir CRM", href: "/dashboard/crm" } },
-  { id: "tour_vagas", tipo: "manual", obrigatorio: true, titulo: "Conhecer Vagas e Processos seletivos",
-    lia: "Quando a empresa aceita, você cadastra a empresa, envia o levantamento de perfil e a Lia abre a vaga e chama os candidatos. Você agenda o processo seletivo.",
+  { id: "pratica_vaga", tipo: "pratica", obrigatorio: true, titulo: "Vagas: abra uma vaga para a empresa de teste",
+    lia: "Quando a empresa aceita, você abre a vaga. A Lia publica o link, e chama os candidatos da região por e-mail.",
+    como: ["Clique em Nova vaga e escolha a empresa de teste.", "Informe título, curso, bolsa e horário.", "Com a vaga aberta, o link público fica pronto para divulgar."],
+    tarefa: "Abra uma vaga de teste para a “Empresa Treino”.",
     acao: { rotulo: "Abrir Vagas", href: "/dashboard/vagas" } },
-  { id: "tour_contratos", tipo: "manual", obrigatorio: true, titulo: "Conhecer Contratos",
-    lia: "Depois da seleção, o contrato (TCE) é gerado e assinado digitalmente. A Lia cobra assinaturas, avaliações semestrais e renovações por você.",
+  { id: "pratica_estudante", tipo: "pratica", obrigatorio: true, titulo: "Estudantes: cadastre um estudante de teste",
+    lia: "Aqui ficam todos os candidatos e estagiários. Você cadastra, importa ou recebe pelo link público da vaga.",
+    como: ["Clique em Novo estudante e preencha nome, curso, instituição e contato (use o seu e-mail).", "O perfil guarda currículo, DISC e histórico de vagas.", "Estudantes disponíveis da região recebem convites da Lia automaticamente."],
+    tarefa: "Cadastre um estudante chamado “Estudante Treino”.",
+    acao: { rotulo: "Abrir Estudantes", href: "/dashboard/estudantes" } },
+  { id: "pratica_processo", tipo: "pratica", obrigatorio: true, titulo: "Processos seletivos: coloque o estudante na vaga",
+    lia: "O processo seletivo é o quadro das candidaturas: inscrito, triagem, entrevista, aprovado. Você move o cartão conforme avança.",
+    como: ["Abra a vaga de teste e adicione o estudante de teste como candidato.", "No quadro de Processos Seletivos, arraste o candidato entre as etapas.", "Ao aprovar, o próximo passo é gerar o contrato."],
+    tarefa: "Adicione o “Estudante Treino” como candidato da vaga de teste.",
+    acao: { rotulo: "Abrir Processos Seletivos", href: "/dashboard/processos" } },
+  { id: "pratica_contrato", tipo: "pratica", obrigatorio: true, titulo: "Contratos: gere um contrato de teste (sem enviar)",
+    lia: "Depois da seleção nasce o TCE (termo de compromisso). A Lia cobra assinaturas, avaliações semestrais e renovações por você.",
+    como: ["Clique em Novo contrato e escolha a empresa e o estudante de teste.", "Informe valores: lembre-se que o mínimo é R$ 13,00 por contrato (seguro).", "NO TREINO NÃO ENVIE para assinatura: só crie e veja o contrato e o PDF."],
+    tarefa: "Crie um contrato entre a “Empresa Treino” e o “Estudante Treino” e não envie para assinatura.",
     acao: { rotulo: "Abrir Contratos", href: "/dashboard/contratos" } },
-  { id: "tour_financeiro", tipo: "manual", obrigatorio: false, titulo: "Conhecer o Financeiro",
-    lia: "Aqui ficam a taxa de gestão e os repasses. Dê uma olhada com calma depois do primeiro contrato.",
+  { id: "tour_assinaturas", tipo: "manual", obrigatorio: true, titulo: "Assinaturas: acompanhe quem já assinou",
+    lia: "Todo documento enviado para assinatura digital aparece aqui, com o status de cada pessoa.",
+    como: ["Veja quem já assinou e quem está pendente.", "A Lia cobra os pendentes automaticamente, mas você pode reenviar quando quiser."],
+    acao: { rotulo: "Abrir Assinaturas", href: "/dashboard/assinaturas" } },
+  { id: "tour_instituicoes", tipo: "manual", obrigatorio: true, titulo: "Instituições de ensino (IES)",
+    lia: "Estágio exige convênio com a faculdade. Aqui você cadastra as instituições e acompanha convênios e relatórios semestrais.",
+    como: ["Cadastre a instituição do estudante.", "A Lia envia convênios e relatórios semestrais por e-mail para a IES."],
+    acao: { rotulo: "Abrir Instituições", href: "/dashboard/instituicoes" } },
+  { id: "tour_financeiro", tipo: "manual", obrigatorio: true, titulo: "Financeiro: taxa de gestão e mensalidade",
+    lia: "Aqui ficam as cobranças da sua unidade com a Smarter: mensalidade do sistema, R$ 13,00 por estagiário ativo e taxa de gestão dos contratos.",
+    como: ["O fechamento acontece todo dia 23 e gera a cobrança do mês seguinte.", "Os boletos aparecem aqui com vencimento e status de pagamento."],
     acao: { rotulo: "Abrir Financeiro", href: "/dashboard/financeiro" } },
+  { id: "tour_trilha", tipo: "manual", obrigatorio: true, titulo: "Trilha 30 contratos e Resultados",
+    lia: "A Trilha é o seu mapa de metas: do primeiro contrato aos 30. Resultados mostra como a sua unidade está indo.",
+    como: ["A Trilha mostra em qual fase você está e o que falta para a próxima.", "Em Resultados você compara metas e entregas do mês."],
+    acao: { rotulo: "Abrir a Trilha", href: "/dashboard/trilha" } },
+  { id: "tour_equipe", tipo: "manual", obrigatorio: true, titulo: "Equipe e funcionários digitais",
+    lia: "Aqui você cadastra sua equipe e vê os funcionários digitais que trabalham com você: eu (Lia, administrativo e RH) e o Victor (Sales, comercial).",
+    como: ["Funcionário só vê os módulos que você liberar.", "Em Funcionários digitais você acompanha o que a Lia e o Victor fizeram."],
+    acao: { rotulo: "Abrir Equipe", href: "/dashboard/equipe" } },
+  { id: "tour_lia", tipo: "manual", obrigatorio: true, titulo: "Fale comigo, a Lia",
+    lia: "Eu fico no canto da tela em todas as páginas. Pergunte qualquer coisa: como emitir um contrato, o que fazer hoje, onde fica um relatório.",
+    como: ["Clique no ícone da Lia no canto inferior direito.", "Experimente perguntar: “o que eu preciso fazer hoje?”."] },
+  { id: "limpeza", tipo: "pratica", obrigatorio: true, titulo: "Fim do treino: a Lia apaga tudo que você criou",
+    lia: "Treinamento concluído! Agora eu apago a empresa, o lead, a vaga, o estudante, o processo e o contrato de teste, para a sua unidade começar limpinha.",
+    tarefa: "Clique em “Apagar dados de treino” e depois em “Liberar meu sistema”." },
   { id: "abrir_mes", tipo: "automatico", obrigatorio: false, titulo: "Abrir o mês e definir as metas",
     lia: "Todo mês você abre o mês informando suas metas (empresas, leads, contratos, vagas e estudantes) e suas contas a pagar. Assim que você liberar o sistema, eu te levo direto a essa tela para fazer a primeira abertura — leva 2 minutos e é o que mantém o sistema liberado.",
     acao: { rotulo: "Abrir o mês", href: "/dashboard/mes/abrir" } },
@@ -117,3 +173,7 @@ export function statusPassos(fatos: FatosOnboarding): { passos: PassoStatus[]; c
 
 /** Passos manuais que o franqueado pode confirmar pela API. */
 export const PASSOS_MANUAIS = new Set<string>(PASSOS.filter(p => p.tipo === "manual").map(p => p.id));
+/** Passos de prática: só a Lia marca (depois de conferir no banco). */
+export const PASSOS_PRATICA = new Set<string>(PASSOS.filter(p => p.tipo === "pratica").map(p => p.id));
+/** Chaves do JSON onboardingPassos que não são passos. */
+export const CHAVE_TREINO_INICIADO = "treino_iniciado_em";

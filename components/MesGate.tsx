@@ -27,12 +27,13 @@ interface MesStatus {
 // FRANQUEADORA e EQUIPE não têm franchiseId de unidade e não são afetados.
 const ROLES_COM_MES = ["FRANQUEADO", "FUNCIONARIO"];
 
-export function MesGate({ children }: { children: React.ReactNode }) {
+export function MesGate({ children, treino = false }: { children: React.ReactNode; treino?: boolean }) {
   const { data: session, status: sessionStatus } = useSession();
   const pathname = usePathname();
   const [mesStatus, setMesStatus] = useState<MesStatus | null>(null);
   const role = session?.user?.role;
-  const ativo = sessionStatus === "authenticated" && !!role && ROLES_COM_MES.includes(role);
+  // Em treinamento a unidade ainda não tem mês para abrir: nada de bloqueio.
+  const ativo = !treino && sessionStatus === "authenticated" && !!role && ROLES_COM_MES.includes(role);
 
   useEffect(() => {
     if (!ativo) return;

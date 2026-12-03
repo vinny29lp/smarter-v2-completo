@@ -7,6 +7,7 @@ import { MesGate } from "@/components/MesGate";
 import { LiaWidget } from "@/components/lia/LiaWidget";
 import { CentralAcoes } from "@/components/lia/CentralAcoes";
 import { SupportWidget } from "@/components/support/SupportWidget";
+import { CoachTreino } from "@/components/lia/CoachTreino";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -23,18 +24,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // FRANQUEADORA. O campo acessoBloqueado só é setado manualmente pelo admin ou pelo
   // cron quando a flag BLOQUEIO_INADIMPLENCIA_ATIVO estiver ligada (hoje: desligada).
   const franchiseId = session.user.franchiseId;
+  let emTreino = false;
   if ((role === "FRANQUEADO" || role === "FUNCIONARIO") && franchiseId && franchiseId !== "FRANQUEADORA") {
     let bloqueada = false;
     let onboardingPendente = false;
+    let treinando = false;
     try {
       const franchise: any = await prisma.franchise.findUnique({
         where: { id: franchiseId },
-        select: { acessoBloqueado: true, bloqueioLiberadoAte: true, onboardingObrigatorio: true, onboardingConcluidoEm: true } as any,
+        select: { acessoBloqueado: true, bloqueioLiberadoAte: true, onboardingObrigatorio: true, onboardingConcluidoEm: true, onboardingPassos: true } as any,
       });
       const emTolerancia = franchise?.bloqueioLiberadoAte && new Date(franchise.bloqueioLiberadoAte) > new Date();
       bloqueada = !!franchise?.acessoBloqueado && !emTolerancia;
       // Franquia nova: o sistema só destrava quando o assistente de primeiro acesso da Lia estiver 100%.
       onboardingPendente = !!franchise?.onboardingObrigatorio && !franchise?.onboardingConcluidoEm;
+      // Treinamento em andamento (franqueado já separou os 20 min): navega nas telas reais com o coach da Lia ao lado.
+      treinando = onboardingPendente && role === "FRANQUEADO" && !!(franchise?.onboardingPassos as any)?.treino_iniciado_em;
     } catch (e) {
       // Erro de DB não pode derrubar o dashboard de toda a rede — segue sem bloquear
       console.error("[layout] Erro ao checar bloqueio:", (e as any)?.message);
@@ -50,7 +55,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     }
     if (bloqueada) redirect("/bloqueado");
     if (quizPendente) redirect("/treinamento-inicial");
-    if (onboardingPendente) redirect("/onboarding");
+    if (onboardingPendente && !treinando) redirect("/onboarding");
+    emTreino = treinando;
   }
 
   return (
@@ -65,12 +71,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </span>
           </div>
         </header>
-        <MesGate>
+        <MesGate treino={emTreino}>
           <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 pb-20 md:p-7 md:pb-7">{children}</main>
         </MesGate>
       </div>
       {(role === "FRANQUEADO" || role === "FUNCIONARIO") && <CentralAcoes financeiro={role === "FRANQUEADO"} />}
       {role === "FRANQUEADO" && <LiaWidget contexto="FRANQUEADO" />}
+      {emTreino && <CoachTreino />}
       {role !== "FRANQUEADO" && <SupportWidget />}
     </div>
   );
