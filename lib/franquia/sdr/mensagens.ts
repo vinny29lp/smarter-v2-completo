@@ -21,6 +21,34 @@ export function primeiroNome(nome: string): string {
   return todoIgual ? p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice(1).toLocaleLowerCase("pt-BR") : p;
 }
 const primeiro = primeiroNome;
+
+/** Palavras que denotam empresa (razão social/segmento) ou cadastro inválido, não pessoa. */
+const PALAVRAS_EMPRESA = new Set([
+  "ltda", "ltd", "eireli", "eirelli", "epp", "mei", "me", "sa", "s/a", "ss", "cia", "inc", "llc", "ltda.", "eireli.",
+  "comercio", "comércio", "servico", "servicos", "serviço", "serviços", "distribuidora", "industria", "indústria", "industrial",
+  "consultoria", "associacao", "associação", "empresa", "grupo", "clinica", "clínica", "escola", "colegio", "colégio",
+  "supermercado", "mercado", "farmacia", "farmácia", "construtora", "transportes", "transportadora", "educacao", "educação",
+  "tecnologia", "solucoes", "soluções", "engenharia", "imobiliaria", "imobiliária", "academia", "instituto", "fundacao", "fundação",
+  "holding", "participacoes", "participações", "negocios", "negócios", "agencia", "agência", "auto", "pecas", "peças",
+  "teste", "testes", "apagar", "identificado", "anonimo", "anônimo", "test",
+]);
+
+/**
+ * Primeiro nome para a saudação, ou "" quando o cadastro parece nome de empresa, teste ou lixo
+ * (a mensagem então começa só com "Olá!" em vez de "Olá, Expresso!").
+ */
+export function nomeParaSaudacao(nome: string | null | undefined): string {
+  // Tira o título ("Dr. Marcio" -> "Marcio"): o cumprimento fica com o nome próprio.
+  const bruto = (nome || "").trim().replace(/^(dr|dra|sr|sra|prof|profa|eng)\.?\s+/i, "");
+  if (bruto.length < 2) return "";
+  if (/\d|[&@/_+]|https?:|www\./i.test(bruto)) return "";
+  const palavras = bruto.toLocaleLowerCase("pt-BR").split(/\s+/).map((w) => w.replace(/[.,;:()]/g, ""));
+  if (palavras.some((w) => PALAVRAS_EMPRESA.has(w))) return "";
+  if (palavras.length > 6) return ""; // frase, não nome
+  const primeiroToken = palavras[0];
+  if (primeiroToken.length < 2 || !/[aeiouáâãéêíóôõú]/.test(primeiroToken)) return ""; // "jfjrj", "ASAD"-like sem vogais
+  return primeiroNome(bruto);
+}
 const mil = (n: number) => n.toLocaleString("pt-BR");
 
 /** Frase sobre a região, só com fatos. Vazia quando não se sabe. */
@@ -37,7 +65,7 @@ export function fraseRegiao(c: ContextoMensagem): string {
 const COF = "Antes de qualquer decisão você recebe a COF, o documento oficial com todas as condições da franquia.";
 
 export function mensagemWhatsApp(chave: string, c: ContextoMensagem): string {
-  const nome = primeiro(c.nome);
+  const nome = nomeParaSaudacao(c.nome);
   const oi = nome ? `Olá, ${nome}!` : "Olá!";
   const regiao = fraseRegiao(c);
   const linhaRegiao = regiao ? `\n\n${regiao}` : "";

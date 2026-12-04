@@ -64,3 +64,28 @@ describe("primeiro nome", () => {
     expect(mensagemWhatsApp("abertura", { nome: "PAULO SOUZA" })).toContain("Olá, Paulo!");
   });
 });
+
+import { nomeParaSaudacao } from "./mensagens";
+describe("nomeParaSaudacao", () => {
+  it("usa o primeiro nome de pessoas", () => {
+    expect(nomeParaSaudacao("Abel Cavalcante")).toBe("Abel");
+    expect(nomeParaSaudacao("MARCELO")).toBe("Marcelo");
+    expect(nomeParaSaudacao("andre costa")).toBe("Andre");
+    expect(nomeParaSaudacao("Jedson e Nicolas")).toBe("Jedson");
+    expect(nomeParaSaudacao("Dr. Marcio")).toBe("Marcio");
+  });
+  it("não usa nome de empresa, teste ou lixo", () => {
+    for (const n of ["EXPRESSO POTENCIA LTDA", "BOA COMPRA SUPERMERCADO LTDA", "dmr educação profissionalizante eirelli epp", "J&LD ensino ltda",
+      "46.123.556 TIAGO SOUZA BICUDO", "Não identificado", "felipe teste", "jfjrj", "", "x", "we can provide high-quality leads for your cleaning business"]) {
+      expect(nomeParaSaudacao(n)).toBe("");
+    }
+  });
+  it("mensagem de empresa começa só com Olá!", () => {
+    const m = mensagemWhatsApp("resgate_abertura", { nome: "EXPRESSO POTENCIA LTDA", cidade: "Baixo Guandu", vagas: 1, populacao: 30674, empresas: 725 });
+    expect(m.startsWith("Olá! Aqui é da Smarter")).toBe(true);
+    expect(m).not.toContain("Expresso");
+  });
+  it("mensagem de pessoa continua com o nome", () => {
+    expect(mensagemWhatsApp("abertura", { nome: "Camila" }).startsWith("Olá, Camila!")).toBe(true);
+  });
+});
