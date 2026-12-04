@@ -233,6 +233,28 @@ export async function enviarBoasVindasEmpresa(params: {
   return sendMail(params.email, "Bem-vindo(a) à Smarter Estágios — Acesso da Empresa criado", base("Acesso da Empresa Criado!", corpo));
 }
 
+const escHtml = (t: string) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
+/** Confirmação para a empresa que acabou de se cadastrar pelo link público (aguarda aprovação da unidade). */
+export async function enviarConfirmacaoCadastroEmpresa(params: {
+  email: string; nomeEmpresa: string; nomeResponsavel?: string | null; unidade?: string | null;
+}): Promise<boolean> {
+  const quem = params.nomeResponsavel ? `Olá, <strong>${escHtml(params.nomeResponsavel)}</strong>!` : "Olá!";
+  const corpo = `
+    <p style="color:#475569;margin-bottom:16px">${quem} Recebemos o cadastro da empresa <strong>${escHtml(params.nomeEmpresa)}</strong> na Smarter Estágios${params.unidade ? ` (unidade ${escHtml(params.unidade)})` : ""}.</p>
+    <div class="box">
+      <div class="label">Próximos passos</div>
+      <div style="margin-top:8px;color:#475569;font-size:13px;line-height:1.7">
+        <p style="margin:4px 0">1. Nossa equipe confere os dados e aprova o cadastro.</p>
+        <p style="margin:4px 0">2. Você recebe por e-mail o acesso ao portal da empresa.</p>
+        <p style="margin:4px 0">3. Com o acesso, você solicita a primeira vaga e acompanha os estagiários.</p>
+      </div>
+    </div>
+    <p style="color:#475569;font-size:13px">Se precisar falar com a gente antes, é só responder pelo contato da sua unidade Smarter.</p>
+  `;
+  return sendMail(params.email, "Recebemos o cadastro da sua empresa — Smarter Estágios", base("Cadastro recebido!", corpo));
+}
+
 export async function enviarBoasVindasInstituicao(params: {
   email: string; nomeInstituicao: string; nomeContato?: string; loginUrl?: string;
 }): Promise<boolean> {

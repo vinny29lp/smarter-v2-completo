@@ -59,11 +59,18 @@ export function EmpresaActions({ empresa }: { empresa: any }) {
 
   const aprovar = async () => {
     setLoading(true);
-    await fetch(`/api/app/empresas/${empresa.id}`, {
+    setAcessoMsg(null);
+    const res = await fetch(`/api/app/empresas/${empresa.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pendente: false, status: "ATIVA" }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) setAcessoMsg("❌ " + (data.error || "Não foi possível aprovar."));
+    else if (data.acesso?.criado) setAcessoMsg(data.acesso.emailEnviado ? `✅ Empresa aprovada! Acesso criado e e-mail enviado para ${empresa.email}.` : "✅ Empresa aprovada e acesso criado, mas o e-mail não saiu. Use \"Alterar Senha Portal\" e envie a senha manualmente.");
+    else if (data.acesso?.motivo === "ja_existe") setAcessoMsg("✅ Empresa aprovada. O acesso ao portal já existia.");
+    else if (data.acesso) setAcessoMsg("✅ Empresa aprovada. Acesso não criado: " + (data.acesso.mensagem || "crie manualmente em \"Criar Acesso ao Portal\"."));
+    else setAcessoMsg("✅ Empresa aprovada.");
     router.refresh();
     setLoading(false);
   };

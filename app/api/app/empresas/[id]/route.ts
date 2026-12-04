@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import { handleApiError } from "@/lib/api-response";
 import { soDigitosCnpj, empresaComCnpj, mensagemCnpjDuplicado } from "@/lib/empresas/cnpj";
 import { logAudit, getClientIP } from "@/lib/audit";
+import { criarAcessoEmpresa } from "@/lib/empresas/acesso";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
@@ -97,7 +98,13 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (dup) return NextResponse.json({ error: mensagemCnpjDuplicado(dup, (session.user as any).franchiseId) }, { status: 409 });
   }
 
-  // Atualização geral de dados da empresa
+  // Atualização geral de dados da empresa: só a equipe (a empresa não pode se aprovar nem alterar o cadastro por aqui)
+  if (!["FRANQUEADORA", "FRANQUEADO", "FUNCIONARIO"].includes(role)) {
+    return NextResponse.json({ error: "Não autorizado" }, { status: 403 });
+  }
+  const eraPendente = body.pendente === false
+    ? (await prisma.company.findUnique({ where: { id: params.id }, select: { pendente: true } }))?.pendente === true
+    : false;
   const empresa = await prisma.company.update({
     where: { id: params.id },
     data: {
@@ -126,7 +133,15 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     ip: getClientIP(req),
   });
 
-  return NextResponse.json({ empresa });
+  // Aprovação: já cria o acesso ao portal e manda o e-mail de boas-vindas (se falhar, a aprovação vale e a equipe cria à mão)
+  let acesso: { criado: boolean; emailEnviado?: boolean; motivo?: string; mensagem?: string } | undefined;
+  if (eraPendente && body.status !== "INATIVA" && body.status !== "PENDENTE") {
+    const r = await criarAcessoEmpresa(params.id);
+    acesso = r.ok ? { criado: true, emailEnviado: r.emailEnviado } : { criado: false, motivo: r.motivo, mensagem: r.mensagem };
+    if (!r.ok && r.motivo !== "ja_existe") console.warn("[aprovar-empresa] acesso não criado:", r.motivo);
+  }
+
+  return NextResponse.json({ empresa, acesso });
   } catch (e) {
     return handleApiError(e, "EMPRESA_ID_PATCH");
   }
