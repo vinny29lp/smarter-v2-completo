@@ -58,6 +58,7 @@ const navByRole: Record<string, {href:string;label:string;icon:any;badge?:number
     {href:"/dashboard/lia-caixa",label:"Caixa da Lia 📨",icon:Activity},
   ],[
     {href:"/dashboard/empresas",label:"Empresas",icon:Building2},
+    {href:"/dashboard/kit-prospeccao",label:"Kit de prospecção 🧰",icon:Megaphone},
     {href:"/dashboard/estudantes",label:"Estudantes",icon:GraduationCap},
     {href:"/dashboard/vagas",label:"Vagas",icon:Briefcase},
     {href:"/dashboard/processos",label:"Processos Seletivos",icon:KanbanSquare},
@@ -88,6 +89,7 @@ const navByRole: Record<string, {href:string;label:string;icon:any;badge?:number
     {href:"/dashboard/resultados",label:"Resultados 📊",icon:LineChart},
   ],[
     {href:"/dashboard/empresas",label:"Empresas",icon:Building2},
+    {href:"/dashboard/kit-prospeccao",label:"Kit de prospecção 🧰",icon:Megaphone},
     {href:"/dashboard/estudantes",label:"Estudantes",icon:GraduationCap},
     {href:"/dashboard/vagas",label:"Vagas",icon:Briefcase},
     {href:"/dashboard/processos",label:"Processos Seletivos",icon:KanbanSquare},

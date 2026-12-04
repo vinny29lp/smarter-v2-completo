@@ -7,6 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmpresaActions, EmpresaCPS, EmpresaProposta } from "./EmpresaActions";
 import { SolicitacoesVaga } from "./SolicitacoesVaga";
+import { TrilhaEmpresa } from "./TrilhaEmpresa";
 
 const statusBadge: Record<string,"green"|"gray"|"yellow"|"red"> = { ATIVA:"green",INATIVA:"gray",ATENCAO:"yellow",PENDENTE:"yellow" };
 const docStatusBadge: Record<string,"green"|"gray"|"yellow"|"blue"|"purple"|"red"> = { NAO_GERADO:"gray",GERADO:"purple",AGUARDANDO_ASSINATURA:"blue",ASSINADO:"green",CANCELADO:"red" };
@@ -38,6 +39,11 @@ export default async function EmpresaDetailPage({ params }: { params: { id: stri
         <Badge variant={statusBadge[empresa.status || "ATIVA"] || "gray"}>{empresa.status}</Badge>
         {empresa.pendente && <Badge variant="yellow">Pendente aprovação</Badge>}
       </div>
+
+      <TrilhaEmpresa dados={{
+        pendente: empresa.pendente, status: empresa.status, cpsStatus: (empresa as any).cpsStatus,
+        temAcesso: ((empresa as any).users?.length ?? 0) > 0, vagas: empresa.vacancies.length, contratosAtivos: contrAtivos.length,
+      }} />
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
