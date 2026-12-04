@@ -194,6 +194,9 @@ export default function FranquiaCrmPage() {
           <Link href="/dashboard/franquia-crm/sdr">
             <Button variant="ghost" className="text-sm">🎯 Funil SDR</Button>
           </Link>
+          <Link href="/dashboard/franquia-crm/metas">
+            <Button variant="ghost" className="text-sm">🎯 Metas</Button>
+          </Link>
           <Link href="/dashboard/franquia-crm/agenda">
             <Button variant="ghost" className="text-sm">📅 Agenda</Button>
           </Link>

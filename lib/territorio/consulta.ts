@@ -57,7 +57,7 @@ function linha(m: MuniDb, ocupadas: number, p: PremissasMercado): LinhaMunicipio
   };
 }
 
-async function ocupadasPorMunicipio(): Promise<Map<string, number>> {
+export async function ocupadasPorMunicipio(): Promise<Map<string, number>> {
   const g = await prisma.territorioOcupacao.groupBy({ by: ["codigoIbge"], _count: { _all: true } });
   return new Map(g.map((x) => [x.codigoIbge, x._count._all]));
 }

@@ -1087,6 +1087,21 @@ model FranquiaReuniao {
   @@map("franquia_reunioes")
 }
 
+model FranquiaMeta {
+  id         String   @id @default(cuid())
+  escopo     String   // BRASIL | UF
+  chave      String   // "BR" ou a sigla da UF
+  ano        Int
+  metaVendas Int
+  observacao String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([escopo, chave, ano])
+  @@index([ano])
+  @@map("franquia_metas")
+}
+
 // ─── MARKETING HUB ───────────────────────────────────────────────────────────
 // Centro de Marketing Inteligente para toda a Rede de Franquias Smarter.
 // FRANQUEADORA cria e gerencia conteúdos; FRANQUEADO acessa, baixa e favorita.
