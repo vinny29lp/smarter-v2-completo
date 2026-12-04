@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cidadeBonita, ehCelularBR, celularDoLead, passoDevidoEmpresa, atendimentoAssumido, mensagemEmpresa, TOTAL_PASSOS_EMPRESA } from "./whatsapp-empresas-regras";
+import { cidadeBonita, ehCelularBR, celularDoLead, passoDevidoEmpresa, atendimentoAssumido, mensagemEmpresa, nomeEmpresaCurto, nomeEmpresaValido, TOTAL_PASSOS_EMPRESA } from "./whatsapp-empresas-regras";
 
 const d = (s: string) => new Date(s + "T12:00:00Z");
 
@@ -69,5 +69,20 @@ describe("cidadeBonita", () => {
     expect(cidadeBonita("PEDERNEIRAS")).toBe("Pederneiras");
     expect(cidadeBonita("SÃO JOSÉ DOS CAMPOS")).toBe("São José dos Campos");
     expect(cidadeBonita("Belo Horizonte")).toBe("Belo Horizonte");
+  });
+});
+
+describe("nome da empresa na mensagem", () => {
+  it("tira espaços sobrando", () => expect(nomeEmpresaCurto("Moda ")).toBe("Moda"));
+  it("mantém nomes normais, mesmo com hífen", () => expect(nomeEmpresaCurto("CP - Coletores Pederneiras")).toBe("CP - Coletores Pederneiras"));
+  it("corta descrição longa no primeiro separador", () => {
+    expect(nomeEmpresaCurto("WI Serviços /Fabricação de Equipamentos para Caldeira Alta e baixa Pressão, Caldeiraria,Manutenção")).toBe("WI Serviços");
+  });
+  it("corta no limite quando não há separador", () => expect(nomeEmpresaCurto("Empresa de Transportes Rodoviarios de Cargas Pesadas e Perigosas do Sul").length).toBeLessThanOrEqual(45));
+  it("a mensagem usa o nome curto", () => expect(mensagemEmpresa(1, { empresa: "Moda " })).toContain("para a Moda?"));
+  it("nome com menos de 3 letras é inválido", () => {
+    expect(nomeEmpresaValido("Am")).toBe(false);
+    expect(nomeEmpresaValido("3M")).toBe(false);
+    expect(nomeEmpresaValido("LCJ Group")).toBe(true);
   });
 });

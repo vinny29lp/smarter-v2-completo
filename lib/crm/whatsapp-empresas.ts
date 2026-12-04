@@ -13,7 +13,7 @@ import { inicioDoDiaBR } from "@/lib/franquia/sdr/cadencia";
 import { linkApresentacao } from "./contatoHumano";
 import { avaliarEnvio, erroEhDoLead, INTERVALO_MINIMO_MS, LIMITE_DIARIO_NUMERO, PAUSA_APOS_FALHA_MS, PREFIXO_ALIZO } from "@/lib/franquia/whatsapp-auto-regras";
 import {
-  atendimentoAssumido, celularDoLead, chaveIdempotenciaEmpresa, mensagemEmpresa, passoDevidoEmpresa,
+  atendimentoAssumido, celularDoLead, chaveIdempotenciaEmpresa, mensagemEmpresa, nomeEmpresaValido, passoDevidoEmpresa,
   MAX_ENVIOS_POR_RODADA, TIPO_ENVIO_EMPRESA, TIPO_FALHA_EMPRESA, TIPO_PASSOU_EMPRESA, TIPO_PAUSA_EMPRESA, TIPO_PULADO_EMPRESA, TOTAL_PASSOS_EMPRESA,
 } from "./whatsapp-empresas-regras";
 
@@ -35,7 +35,7 @@ async function candidatosDaUnidade(f: { id: string; cidade: string }, agora: Dat
     select: { id: true, empresa: true, contato: true, whatsapp: true, telefone: true, origem: true, optIn: true, alizoLeadId: true, alizoPausado: true, ultimoContato: true },
     orderBy: { createdAt: "asc" }, take: 300,
   });
-  const comCelular = leads.filter((l) => celularDoLead(l.whatsapp, l.telefone) && (l.origem === "google_maps" || l.optIn === true) && (l.alizoLeadId || l.optIn === true));
+  const comCelular = leads.filter((l) => nomeEmpresaValido(l.empresa) && celularDoLead(l.whatsapp, l.telefone) && (l.origem === "google_maps" || l.optIn === true) && (l.alizoLeadId || l.optIn === true));
   if (!comCelular.length) return [];
   const ids = comCelular.map((l) => l.id);
   const [marcas, optOuts] = await Promise.all([

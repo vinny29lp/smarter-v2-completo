@@ -54,7 +54,23 @@ export function cidadeBonita(c: string): string {
   return t.toLocaleLowerCase("pt-BR").replace(/(^|[\s/-])(\p{L})/gu, (_m, a, b) => a + b.toLocaleUpperCase("pt-BR")).replace(/\b(Da|De|Do|Das|Dos)\b/g, (m) => m.toLowerCase());
 }
 
-export function mensagemEmpresa(passo: number, c: ContextoEmpresa): string {
+/** Nome da empresa para a frase: sem espaços sobrando e, se for longo (descrição de atividade colada), cortado no primeiro separador. */
+export function nomeEmpresaCurto(nome: string | null | undefined): string {
+  const t = (nome || "").replace(/\s+/g, " ").trim();
+  if (t.length <= 45) return t;
+  const m = /\s*[\/|,;(]|\s[-–—]\s/.exec(t.slice(8));
+  if (m) return t.slice(0, 8 + m.index).trim();
+  const corte = t.slice(0, 45);
+  return corte.slice(0, Math.max(corte.lastIndexOf(" "), 8)).trim();
+}
+
+/** Nomes com menos de 3 letras (ex.: "Am") costumam ser lixo do Maps: não recebem mensagem automática. */
+export function nomeEmpresaValido(nome: string | null | undefined): boolean {
+  return (nome || "").replace(/[^\p{L}]/gu, "").length >= 3;
+}
+
+export function mensagemEmpresa(passo: number, c0: ContextoEmpresa): string {
+  const c = { ...c0, empresa: nomeEmpresaCurto(c0.empresa) };
   const nome = c.contato ? primeiroNome(c.contato) : "";
   const oi = nome ? `Olá, ${nome}!` : "Olá!";
   const cidade = c.unidadeCidade ? `, unidade ${cidadeBonita(c.unidadeCidade)}` : "";
