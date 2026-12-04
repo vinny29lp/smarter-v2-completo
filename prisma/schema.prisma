@@ -1014,6 +1014,18 @@ model FranquiaLead {
   linkExpiraEm        DateTime? @db.Timestamptz(6) // material (apresentação + COF + cadastro) expira 30 dias após o envio ao lead
   contratoRegiao      String?   // "Região de ..." da cláusula 3.1.3 (editável por lead)
   contratoFormaPagamento String? // forma de pagamento da taxa negociada (editável por lead)
+  // ─── Funil SDR: local resolvido, qualificação, score, cadência e reunião ───
+  codigoIbge        String?   // município resolvido (territorio_municipios)
+  qualificacao      Json?     // { capital, prazo, perfil, dedicacao }
+  qualificadoEm     DateTime? @db.Timestamptz(6)
+  scoreSdr          Int?
+  temperatura       String?   // QUENTE | MORNO | FRIO
+  cadenciaTipo      String?   // NOVO | RESGATE
+  cadenciaPasso     Int       @default(0)
+  cadenciaProximoEm DateTime? @db.Timestamptz(6)
+  cadenciaPausada   Boolean   @default(false)
+  motivoPerda       String?
+  reuniaoEm         DateTime? @db.Timestamptz(6)
   createdAt     DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
   notas         FranquiaNota[]
@@ -1023,6 +1035,7 @@ model FranquiaLead {
   @@index([situacao])
   @@index([leadFrio])
   @@index([createdAt])
+  @@index([cadenciaProximoEm])
   @@map("franquia_leads")
 }
 

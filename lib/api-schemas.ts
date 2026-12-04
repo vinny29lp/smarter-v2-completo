@@ -131,7 +131,7 @@ export const criarLeadSchema = z.object({
 
 // ── Partners API — CRM (escrita escopada por franquia) ────────────────────
 
-export const CRM_ETAPAS = ["novo_lead", "primeiro_contato", "apresentacao", "proposta", "negociacao", "fechado"] as const;
+export const CRM_ETAPAS = ["novo_lead", "primeiro_contato", "qualificado", "reuniao_agendada", "apresentacao", "proposta", "negociacao", "fechado"] as const;
 export const CRM_SITUACOES = ["ativo", "vendido", "perdido", "pausado"] as const;
 
 export const partnerCriarLeadSchema = z.object({

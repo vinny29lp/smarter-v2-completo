@@ -19,6 +19,8 @@ export interface FranquiaEmailTemplate {
     nome: string;
     cidade?: string | null;
     estado?: string | null;
+    /** Trecho opcional sobre a região do lead (ex.: vagas de unidade), já escrito e verificado */
+    extra?: string | null;
   }) => string;
 }
 
@@ -328,6 +330,56 @@ const TEMPLATES: Record<string, FranquiaEmailTemplate> = {
         <a href="${WHATSAPP}?text=Olá!+Vi+seu+e-mail+e+quero+retomar+a+conversa+sobre+a+franquia+Smarter" class="btn-wa">💬 Quero conversar</a>
         <br><br>
         <a href="mailto:franquias@smarterestagios.com.br?subject=Retomando+conversa+sobre+franquia+Smarter" class="btn">📧 Responder por e-mail</a>
+      </div>
+      `
+    ),
+  },
+
+  // ─── Funil SDR: textos sem promessa de retorno, prazo de retorno ou faturamento ───
+
+  sdr_abertura: {
+    subject: "{{nome}}, sobre a franquia Smarter",
+    html: (p) => base(
+      "Vamos conversar sobre a franquia?",
+      `
+      <p>Olá, <strong>${p.nome.split(" ")[0]}</strong>! Você pediu informações sobre a franquia Smarter${p.cidade ? ` em ${p.cidade}` : ""}, e quero te explicar como ela funciona.</p>
+      <p>A Smarter é uma plataforma de gestão de estágios: a unidade atende empresas e instituições de ensino da sua região, da seleção do estudante ao encerramento do contrato, com sistema, treinamento e suporte da franqueadora.</p>
+      ${p.extra ? `<div class="box"><div class="box-title">📍 Sua região</div><p>${p.extra}</p></div>` : ""}
+      <p>Antes de qualquer decisão você recebe a COF (Circular de Oferta de Franquia), o documento oficial com todas as condições, valores e obrigações.</p>
+      <p>Podemos marcar uma conversa de 20 minutos esta semana?</p>
+      <div style="text-align:center">
+        <a href="${WHATSAPP}?text=Olá!+Quero+conversar+sobre+a+franquia+Smarter" class="btn-wa">💬 Conversar no WhatsApp</a>
+      </div>
+      `
+    ),
+  },
+
+  sdr_followup: {
+    subject: "{{nome}}, ainda faz sentido conversarmos?",
+    html: (p) => base(
+      "Posso tirar suas dúvidas?",
+      `
+      <p>Olá, <strong>${p.nome.split(" ")[0]}</strong>. Tentei falar com você sobre a franquia Smarter e queria saber se ainda tem interesse.</p>
+      ${p.extra ? `<div class="box"><div class="box-title">📍 Sua região</div><p>${p.extra}</p></div>` : ""}
+      <p>Se tiver dúvidas sobre o modelo, o investimento ou como funciona o dia a dia da unidade, é só responder este e-mail ou me chamar no WhatsApp. Os valores e condições oficiais estão na COF, que envio antes de qualquer decisão.</p>
+      <div style="text-align:center">
+        <a href="${WHATSAPP}?text=Olá!+Vi+seu+e-mail+sobre+a+franquia+Smarter" class="btn-wa">💬 Responder no WhatsApp</a>
+      </div>
+      `
+    ),
+  },
+
+  sdr_resgate: {
+    subject: "{{nome}}, retomando seu pedido de informações sobre a franquia Smarter",
+    html: (p) => base(
+      "Retomando nossa conversa",
+      `
+      <p>Olá, <strong>${p.nome.split(" ")[0]}</strong>. Há um tempo você pediu informações sobre a franquia Smarter${p.cidade ? ` em ${p.cidade}` : ""} e não conseguimos retornar a tempo. Peço desculpas pela demora.</p>
+      ${p.extra ? `<div class="box"><div class="box-title">📍 Sua região</div><p>${p.extra}</p></div>` : ""}
+      <p>Se você ainda tem interesse em empreender com a Smarter, posso te explicar o modelo em uma conversa rápida. Antes de qualquer decisão você recebe a COF, o documento oficial com todas as condições.</p>
+      <p>Se não for mais o momento, sem problema: é só avisar e removemos seu contato.</p>
+      <div style="text-align:center">
+        <a href="${WHATSAPP}?text=Olá!+Ainda+tenho+interesse+na+franquia+Smarter" class="btn-wa">💬 Tenho interesse</a>
       </div>
       `
     ),

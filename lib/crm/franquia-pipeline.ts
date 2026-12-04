@@ -3,7 +3,7 @@
  * Separado do CRM de parcerias empresariais (CrmLead).
  *
  * Etapas de venda de uma unidade Smarter:
- *   novo_lead → primeiro_contato → apresentacao → due_diligence → proposta → fechado
+ *   novo_lead → primeiro_contato → qualificado → reuniao_agendada → apresentacao → due_diligence → proposta → fechado
  */
 
 export interface FranquiaStageConfig {
@@ -31,6 +31,22 @@ export const FRANQUIA_PIPELINE: Record<string, FranquiaStageConfig> = {
     bgColor: "#e0f2fe",
     emoji: "📞",
     descricao: "Primeiro contato realizado. Aguardando interesse inicial.",
+  },
+  qualificado: {
+    label: "Qualificado",
+    slaDias: 4,
+    color: "#059669",
+    bgColor: "#d1fae5",
+    emoji: "✅",
+    descricao: "SDR confirmou capital, prazo e região. Ação: agendar a reunião com o closer.",
+  },
+  reuniao_agendada: {
+    label: "Reunião Agendada",
+    slaDias: 5,
+    color: "#7c3aed",
+    bgColor: "#ede9fe",
+    emoji: "📅",
+    descricao: "Reunião marcada. Ação: confirmar presença e, se faltar, reagendar em até 24h.",
   },
   apresentacao: {
     label: "Apresentação do Negócio",
@@ -85,6 +101,8 @@ export const FRANQUIA_PIPELINE: Record<string, FranquiaStageConfig> = {
 export const FRANQUIA_ETAPAS_ORDER = [
   "novo_lead",
   "primeiro_contato",
+  "qualificado",
+  "reuniao_agendada",
   "apresentacao",
   "due_diligence",
   "proposta",
@@ -97,6 +115,8 @@ export const FRANQUIA_ETAPAS_ORDER = [
 export const FRANQUIA_PROB: Record<string, number> = {
   novo_lead: 0.05,
   primeiro_contato: 0.15,
+  qualificado: 0.25,
+  reuniao_agendada: 0.40,
   apresentacao: 0.30,
   due_diligence: 0.55,
   proposta: 0.80,
