@@ -257,14 +257,32 @@ function ModalQualificar({ item, onClose, acao }: { item: Item; onClose: () => v
 
 function ModalReuniao({ item, onClose, acao }: { item: Item; onClose: () => void; acao: (id: string, c: Record<string, unknown>) => Promise<unknown> }) {
   const [quando, setQuando] = useState("");
+  const [formato, setFormato] = useState("online");
+  const [link, setLink] = useState("");
+  const [msg, setMsg] = useState("");
   async function salvar() {
-    const d = await acao(item.leadId, { acao: "reuniao", quando: new Date(quando).toISOString() });
-    if (d) onClose();
+    const d = (await acao(item.leadId, { acao: "reuniao", quando: new Date(quando).toISOString(), formato, link: link.trim() || null })) as { mensagem?: string } | null;
+    if (d) setMsg(d.mensagem || "ok");
+  }
+  if (msg) {
+    return (
+      <Modal titulo="Reunião agendada" onClose={onClose}>
+        <p className="text-xs text-slate-500 mb-2">Mensagem de confirmação pronta para o lead:</p>
+        <p className="text-sm bg-slate-50 border border-slate-200 rounded-lg p-3 mb-3 whitespace-pre-wrap">{msg}</p>
+        <div className="flex gap-2">
+          {item.telefone && <a href={buildWppUrl(item.telefone, msg) ?? undefined} target="_blank" rel="noreferrer" className="flex-1 text-center bg-emerald-600 text-white font-bold rounded-lg py-2 text-sm">Abrir no WhatsApp</a>}
+          <button onClick={onClose} className="flex-1 border border-slate-300 rounded-lg py-2 text-sm font-semibold">Fechar</button>
+        </div>
+        <p className="text-[11px] text-slate-500 mt-2">Veja todas as reuniões em <Link href="/dashboard/franquia-crm/agenda" className="text-blue-700 font-semibold">Agenda</Link>.</p>
+      </Modal>
+    );
   }
   return (
     <Modal titulo={`Reunião com ${item.nome.split(" ")[0]}`} onClose={onClose}>
       <Campo l="Data e hora"><input type="datetime-local" className={sel} value={quando} onChange={(e) => setQuando(e.target.value)} /></Campo>
-      <p className="text-[11px] text-slate-500 mb-3">O lead vai para “Reunião Agendada”, a cadência para e uma tarefa é criada no lead.</p>
+      <Campo l="Formato"><select className={sel} value={formato} onChange={(e) => setFormato(e.target.value)}><option value="online">Online</option><option value="presencial">Presencial</option></select></Campo>
+      {formato === "online" && <Campo l="Link da reunião (opcional)"><input className={sel} placeholder="https://meet.google.com/…" value={link} onChange={(e) => setLink(e.target.value)} /></Campo>}
+      <p className="text-[11px] text-slate-500 mb-3">O lead vai para “Reunião Agendada”, a cadência para e uma tarefa é criada no lead. Choques de horário são bloqueados.</p>
       <button onClick={salvar} disabled={!quando} className="w-full bg-blue-900 text-white font-bold rounded-lg py-2 disabled:opacity-40">Agendar</button>
     </Modal>
   );

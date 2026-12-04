@@ -5,7 +5,7 @@
  *  email     {}                                 envia o e-mail do passo e registra
  *  respondeu { observacao? }                    pausa a cadência
  *  qualificar{ capital?, prazo?, perfil?, dedicacao? }
- *  reuniao   { quando: ISO }
+ *  reuniao   { quando: ISO, duracaoMin?, formato?, link? }  (veja também /api/app/franquia-agenda)
  *  perdido   { motivo }
  * Só FRANQUEADORA.
  */
@@ -13,7 +13,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-response";
-import { agendarReuniao, enviarEmailDoPasso, ErroSdr, marcarPerdido, marcarRespondeu, qualificar, registrarContato } from "@/lib/franquia/sdr/fila";
+import { agendarReuniao } from "@/lib/franquia/agenda-db";
+import { enviarEmailDoPasso, ErroSdr, marcarPerdido, marcarRespondeu, qualificar, registrarContato } from "@/lib/franquia/sdr/fila";
 
 const CAPITAIS = ["ate_15k", "15k_30k", "30k_60k", "acima_60k", "nao_sei"];
 const PRAZOS = ["ate_30d", "ate_90d", "ate_180d", "sem_prazo"];
@@ -47,8 +48,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
           }),
         );
       case "reuniao":
-        await agendarReuniao(params.id, new Date(String(b.quando)));
-        return NextResponse.json({ ok: true });
+        return NextResponse.json({ ok: true, ...(await agendarReuniao(params.id, new Date(String(b.quando)), { duracaoMin: b.duracaoMin, formato: b.formato, link: b.link })) });
       case "perdido":
         await marcarPerdido(params.id, String(b.motivo || ""));
         return NextResponse.json({ ok: true });

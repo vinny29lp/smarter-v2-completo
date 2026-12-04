@@ -258,22 +258,6 @@ export async function qualificar(leadId: string, q: Qualificacao, agora: Date = 
   return { qualificado: promover, motivo: decisao.ok ? undefined : decisao.motivo, score: res.score, temperatura: res.temperatura, motivos: res.motivos };
 }
 
-export async function agendarReuniao(leadId: string, quando: Date, agora: Date = new Date()) {
-  const lead = await carregarLead(leadId);
-  if (lead.situacao !== "ativo") throw new ErroSdr("Este lead não está ativo.", 409);
-  if (Number.isNaN(quando.getTime()) || quando.getTime() < agora.getTime() - 60_000) throw new ErroSdr("Escolha uma data e hora futuras.", 400);
-  await prisma.franquiaLead.update({
-    where: { id: leadId },
-    data: { reuniaoEm: quando, etapa: "reuniao_agendada", etapaChangedAt: agora, cadenciaPausada: true, cadenciaProximoEm: null, ultimoContato: agora, updatedAt: agora },
-  });
-  await prisma.franquiaTarefa.create({
-    data: { id: nanoid(), leadId, descricao: `Reunião de apresentação com ${lead.nomeCompleto}`, dueAt: quando },
-  });
-  await prisma.franquiaNota.create({
-    data: { id: nanoid(), leadId, tipo: "etapa", texto: `📅 Reunião agendada para ${quando.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}.` },
-  });
-}
-
 export async function marcarPerdido(leadId: string, motivo: string, agora: Date = new Date()) {
   const m = motivo.trim().slice(0, 300);
   if (!m) throw new ErroSdr("Informe o motivo.", 400);
