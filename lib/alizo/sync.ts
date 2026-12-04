@@ -11,6 +11,7 @@ import { decidirProspeccao, estadoPausa, detalhePausa, TIPO_PAUSA, TIPO_RETOMADA
 import { normalizarRegioes, regiaoComoTexto, regiaoDoDia } from "@/lib/onboarding/regras";
 import { provisionarFranquiasPendentes } from "./provisionar";
 import { tratarEventoLeadFranquia } from "@/lib/franquia/whatsapp-eventos";
+import { passarAoSalesAposResposta } from "@/lib/crm/whatsapp-empresas-eventos";
 import { LIMITE_PROSPECCAO_DIA } from "./unidadesRegras";
 import { criarAlizoClient, normalizarTelefone, mascararTelefone, AlizoError } from "./client";
 
@@ -191,6 +192,8 @@ async function tratarEventoAlizo(ev: { id: string; type: string; unit_id?: strin
         mensagem: texto || "(mensagem recebida)", link: "/dashboard/crm", contexto: "Resposta ao Sales Rep (WhatsApp)",
       }).catch(e => console.error("[alizo] aviso de resposta falhou:", e?.message));
     }
+    // Empresa contatada pela Lia respondeu: o Sales assume (usa o ultimoContato de ANTES desta resposta).
+    await passarAoSalesAposResposta({ id: lead.id, alizoLeadId: lead.alizoLeadId, ultimoContato: lead.ultimoContato }).catch(e => console.error("[alizo] passagem ao Sales falhou:", e?.message));
     await prisma.crmLead.update({ where: { id: lead.id }, data: { ultimoContato: new Date() } });
   } else if (ev.type === "lead.message.sent") {
     await prisma.crmNota.create({ data: { leadId: lead.id, tipo: "whatsapp", texto: `🤖 Mensagem enviada pelo Sales Rep: ${texto || "(sem texto)"}` } });
@@ -209,6 +212,7 @@ async function tratarEventoAlizo(ev: { id: string; type: string; unit_id?: strin
   } else if (ev.type === "lead.status_changed") {
     await prisma.crmNota.create({ data: { leadId: lead.id, tipo: "etapa", texto: `🤖 Situação na Alizo: ${String(d.status ?? d.new_status ?? "alterada").slice(0, 60)}` } });
   } else if (ev.type === "lead.replied") {
+    await passarAoSalesAposResposta({ id: lead.id, alizoLeadId: lead.alizoLeadId, ultimoContato: lead.ultimoContato }).catch(e => console.error("[alizo] passagem ao Sales falhou:", e?.message));
     await prisma.crmLead.update({ where: { id: lead.id }, data: { ultimoContato: new Date() } });
   }
   return {};
