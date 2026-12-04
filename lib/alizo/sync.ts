@@ -10,6 +10,7 @@ import { TEXTO_CONTATO_HUMANO, MARCADOR_CONTATO_HUMANO } from "@/lib/crm/contato
 import { decidirProspeccao, estadoPausa, detalhePausa, TIPO_PAUSA, TIPO_RETOMADA } from "./limiteProspeccao";
 import { normalizarRegioes, regiaoComoTexto, regiaoDoDia } from "@/lib/onboarding/regras";
 import { provisionarFranquiasPendentes } from "./provisionar";
+import { tratarEventoLeadFranquia } from "@/lib/franquia/whatsapp-eventos";
 import { LIMITE_PROSPECCAO_DIA } from "./unidadesRegras";
 import { criarAlizoClient, normalizarTelefone, mascararTelefone, AlizoError } from "./client";
 
@@ -168,7 +169,13 @@ async function tratarEventoAlizo(ev: { id: string; type: string; unit_id?: strin
   const alizoLeadId: string | undefined = d.lead_id || d.lead?.id || d.id;
   if (!alizoLeadId) return { motivo: "sem_lead_id" };
   const lead = await prisma.crmLead.findFirst({ where: { alizoLeadId } });
-  if (!lead) return { motivo: "lead_nao_esta_no_crm" };
+  if (!lead) {
+    // Candidato a franqueado contatado pela Lia (WhatsApp automático): resposta pausa a cadência, opt-out bloqueia.
+    const texto0: string = String(d.content ?? d.message?.content ?? d.text ?? "").slice(0, 500);
+    const f = await tratarEventoLeadFranquia(ev.type, alizoLeadId, texto0);
+    if (f) return f;
+    return { motivo: "lead_nao_esta_no_crm" };
+  }
   if (franquiaDoEvento !== undefined && lead.franchiseId !== franquiaDoEvento) return { motivo: "lead_de_outra_unidade" };
 
   const texto: string = String(d.content ?? d.message?.content ?? d.text ?? "").slice(0, 500);
