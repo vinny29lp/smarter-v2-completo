@@ -58,7 +58,7 @@ export interface ItemFila {
   motivo: string;
 }
 
-async function territorioDosCodigos(codigos: string[]): Promise<Map<string, LocalLead>> {
+export async function territorioDosCodigos(codigos: string[]): Promise<Map<string, LocalLead>> {
   const unicos = Array.from(new Set(codigos.filter(Boolean)));
   const mapa = new Map<string, LocalLead>();
   if (!unicos.length) return mapa;

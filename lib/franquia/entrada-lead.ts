@@ -1,0 +1,89 @@
+/**
+ * Entrada de lead de franquia vindo de fora (Meta Ads, Zapier/Make, landing page).
+ * Cria o lead já resolvido (município, score) para cair no topo da fila do SDR, sem duplicar.
+ * Não envia nada ao lead: o primeiro contato sai pela fila (agente Sales / SDR).
+ */
+import { nanoid } from "nanoid";
+import { prisma } from "@/lib/prisma";
+import { enviarNotificacaoNovoLead } from "@/lib/email";
+import { getSystemConfig } from "@/lib/getConfig";
+import { resolverLocal } from "@/lib/franquia/sdr/local";
+import { calcularScore } from "@/lib/franquia/sdr/score";
+import { territorioDosCodigos } from "@/lib/franquia/sdr/fila";
+import { limparTelefone, type DadosLeadEntrada } from "@/lib/franquia/meta-leads";
+
+export interface ResultadoEntrada {
+  status: "criado" | "duplicado" | "invalido";
+  leadId?: string;
+  motivo?: string;
+}
+
+const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const sufixo = (t: string | null | undefined) => String(t || "").replace(/\D/g, "").slice(-9);
+
+export async function ingerirLeadFranquia(
+  d: DadosLeadEntrada,
+  opts: { origem: string; referencia?: string; notificar?: boolean },
+): Promise<ResultadoEntrada> {
+  const nome = d.nome.trim().slice(0, 120);
+  const telefone = limparTelefone(d.telefone);
+  const email = d.email?.trim().toLowerCase() || null;
+  if (!nome) return { status: "invalido", motivo: "Sem nome." };
+  if (!telefone && !email) return { status: "invalido", motivo: "Sem telefone nem e-mail válidos." };
+
+  // duplicado: mesmo e-mail ou mesmo telefone (compara os 9 últimos dígitos, ignora máscara)
+  const candidatos = await prisma.franquiaLead.findMany({
+    where: { OR: [...(email ? [{ email }] : []), ...(telefone ? [{ telefone: { not: null } }] : [])] },
+    select: { id: true, email: true, telefone: true },
+  });
+  const dup = candidatos.find((c) => (email && c.email?.toLowerCase() === email) || (telefone && sufixo(c.telefone) === sufixo(telefone)));
+  const resumoExtras = d.extras.map((e) => `${e.pergunta}: ${e.resposta}`).join(" | ");
+  const origemTxt = opts.referencia ? `${opts.origem} (${opts.referencia})` : opts.origem;
+  if (dup) {
+    await prisma.franquiaNota.create({
+      data: { id: nanoid(), leadId: dup.id, tipo: "nota", texto: `🔁 Preencheu de novo o formulário (${origemTxt}).${resumoExtras ? ` ${resumoExtras}` : ""}`.slice(0, 1000) },
+    });
+    return { status: "duplicado", leadId: dup.id };
+  }
+
+  const munis = await prisma.territorioMunicipio.findMany({ select: { codigoIbge: true, nome: true, uf: true } });
+  const muni = resolverLocal(d.cidade, d.estado, munis);
+  const local = muni ? (await territorioDosCodigos([muni.codigoIbge])).get(muni.codigoIbge) ?? null : null;
+  const res = calcularScore({
+    temTelefone: !!telefone, temEmail: !!email, localResolvido: !!muni, vagasNaCidade: local ? local.vagas : null,
+    origem: opts.origem, optIn: true,
+  });
+  const id = nanoid();
+  await prisma.franquiaLead.create({
+    data: {
+      id, nomeCompleto: nome, email, telefone, cidade: d.cidade?.slice(0, 120) || null, estado: d.estado?.slice(0, 60) || null,
+      etapa: "novo_lead", situacao: "ativo", origem: opts.origem, leadFrio: false, optIn: true, etapaChangedAt: new Date(),
+      codigoIbge: muni?.codigoIbge ?? null, scoreSdr: res.score, temperatura: res.temperatura,
+      anotacao: resumoExtras ? resumoExtras.slice(0, 1000) : null,
+    },
+  });
+  await prisma.franquiaNota.create({
+    data: { id: nanoid(), leadId: id, tipo: "nota", texto: `📥 Lead recebido por ${origemTxt}.${resumoExtras ? ` ${resumoExtras}` : ""}`.slice(0, 1000) },
+  });
+
+  if (opts.notificar !== false) {
+    try {
+      const cfg = await getSystemConfig();
+      const base = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "";
+      if (cfg?.email) {
+        await enviarNotificacaoNovoLead({
+          destinatarioEmail: cfg.email,
+          nomeContato: escapar(nome),
+          empresa: escapar(`Franquia — ${muni ? `${muni.nome}/${muni.uf}` : d.cidade || "cidade não informada"}${local ? ` (${local.vagas} vaga(s))` : ""}`),
+          whatsapp: telefone,
+          email,
+          origemLabel: escapar(opts.origem === "meta_ads" ? "Meta Ads" : origemTxt),
+          leadUrl: base ? `${base}/dashboard/franquia-crm/sdr` : undefined,
+        });
+      }
+    } catch (e: any) {
+      console.error("[franquia-entrada] aviso ao admin falhou:", e?.message);
+    }
+  }
+  return { status: "criado", leadId: id };
+}
