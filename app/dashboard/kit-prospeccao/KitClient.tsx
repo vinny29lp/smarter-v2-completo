@@ -77,7 +77,7 @@ export function KitClient({ unidade, nomeUsuario, linkParceria, linkCadastro }: 
           <h3 className="font-bold text-slate-800">Folder para imprimir</h3>
           <p className="text-sm text-slate-500">Uma página A4 com os dois QR codes e o contato da unidade. Na janela de impressão escolha “Salvar como PDF” ou imprima direto.</p>
         </div>
-        <a href="/dashboard/kit-prospeccao/folder" target="_blank" rel="noreferrer" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Abrir folder</a>
+        <a href="/kit-folder" target="_blank" rel="noreferrer" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Abrir folder</a>
       </div>
 
       <Bloco titulo="Script de visita" itens={p(SCRIPT_VISITA)} />
