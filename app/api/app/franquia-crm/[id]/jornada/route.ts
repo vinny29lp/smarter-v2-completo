@@ -8,7 +8,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-response";
-import { enviarParaAutentique, autentiqueConectado } from "@/lib/autentique";
+import { enviarParaAutentique, autentiqueConectado, buscarStatusAutentique, criarLinkAssinatura } from "@/lib/autentique";
 import { gerarToken, APP_URL } from "@/lib/franquia/jornada";
 import { CONTRATO_APROVADO, faltandoParaContrato, enderecoDoCadastro } from "@/lib/franquia/contratoTemplate";
 import { validarCadastro } from "@/lib/franquia/cadastro";
@@ -38,6 +38,20 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         await prisma.franquiaLead.update({ where: { id: lead.id }, data: { tokenPublico: token, linkExpiraEm: expira } });
       }
       return NextResponse.json({ url: `${APP_URL}/franquia/p/${token}`, cadastroUrl: `${APP_URL}/franquia/cadastro/${token}`, expiraEm: expira });
+    }
+
+    if (acao === "linkAssinatura") {
+      // Link de assinatura do franqueado no Autentique, para a Matriz mandar por WhatsApp (o e-mail do Autentique costuma cair no spam).
+      if (!lead.contratoDocId) return NextResponse.json({ error: "O contrato ainda não foi enviado para assinatura." }, { status: 409 });
+      if (lead.contratoAssinadoEm) return NextResponse.json({ error: "Este contrato já foi assinado." }, { status: 409 });
+      if (!(await autentiqueConectado())) return NextResponse.json({ error: "Autentique não está conectado." }, { status: 503 });
+      const c = lead.cadastro as unknown as CadastroFranquia | null;
+      const email = String(c?.email || lead.email || "").trim().toLowerCase();
+      const st = await buscarStatusAutentique(lead.contratoDocId);
+      const sig = st.signers.find((s) => (s.email || "").trim().toLowerCase() === email && !!s.publicId);
+      if (!sig?.publicId) return NextResponse.json({ error: "Não achei o signatário do franqueado neste documento do Autentique." }, { status: 404 });
+      const shortLink = await criarLinkAssinatura(sig.publicId);
+      return NextResponse.json({ ok: true, shortLink, visualizou: sig.viewed, visualizouEm: sig.viewedAt ?? null, assinou: sig.signed });
     }
 
     if (acao === "dados") {

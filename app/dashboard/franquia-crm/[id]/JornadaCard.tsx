@@ -46,6 +46,26 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
     } finally { setBusy(false); }
   }
 
+  const [assin, setAssin] = useState<{ shortLink: string; visualizou: boolean; visualizouEm: string | null } | null>(null);
+  async function linkAssinatura(abrirWhats: boolean) {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`/api/app/franquia-crm/${lead.id}/jornada`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "linkAssinatura" }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setMsg(d.error || "Erro ao gerar o link."); return; }
+      setAssin({ shortLink: d.shortLink, visualizou: !!d.visualizou, visualizouEm: d.visualizouEm });
+      const texto = `Olá${c.nome ? `, ${String(c.nome).split(" ")[0]}` : ""}! Segue o link para assinar o seu contrato de franquia Smarter Estágios: ${d.shortLink}`;
+      if (abrirWhats) {
+        let fone = String(c.telefone || "").replace(/\D/g, "");
+        if (fone && !fone.startsWith("55") && fone.length <= 11) fone = "55" + fone;
+        window.open(fone ? `https://wa.me/${fone}?text=${encodeURIComponent(texto)}` : `https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+        setMsg("WhatsApp aberto com a mensagem pronta.");
+      } else {
+        try { await navigator.clipboard.writeText(d.shortLink); setMsg("Link de assinatura copiado! Cole no WhatsApp."); } catch { setMsg("Link gerado. Copie o campo abaixo."); }
+      }
+    } finally { setBusy(false); }
+  }
+
   const passos: [string, string | null][] = [
     ["Apresentação aberta", lead.apresentacaoAbertaEm ? `${fmt(lead.apresentacaoAbertaEm)} (${lead.visualizacoes}x)` : null],
     ["COF baixada", fmt(lead.cofBaixadaEm)],
@@ -90,6 +110,21 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
         )}
         {lead.cadastroEm && !lead.contratoDocId && (
           <button disabled={busy} onClick={() => chamar("contrato")} className="w-full rounded-lg bg-[#f5c400] px-3 py-2 text-sm font-black text-[#0f2a5e] disabled:opacity-50">✍️ Enviar contrato para assinatura</button>
+        )}
+        {lead.contratoDocId && !lead.contratoAssinadoEm && (
+          <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2">
+            <p className="text-[11px] text-amber-900">O e-mail do Autentique pode cair no spam. Envie o link de assinatura direto ao candidato:</p>
+            <div className="flex gap-1.5">
+              <button disabled={busy} onClick={() => linkAssinatura(false)} className="flex-1 rounded-lg bg-[#0f2a5e] px-2 py-2 text-xs font-bold text-white disabled:opacity-50">🔗 Copiar link de assinatura</button>
+              <button disabled={busy} onClick={() => linkAssinatura(true)} className="flex-1 rounded-lg bg-green-600 px-2 py-2 text-xs font-bold text-white disabled:opacity-50">💬 Enviar por WhatsApp</button>
+            </div>
+            {assin && (
+              <>
+                <input readOnly value={assin.shortLink} onFocus={e => e.target.select()} className="w-full rounded border border-slate-200 px-2 py-1 text-xs" />
+                <p className="text-[11px] text-slate-600">{assin.visualizou ? `👀 O candidato já abriu o contrato${assin.visualizouEm ? ` em ${fmt(assin.visualizouEm)}` : ""}.` : "O candidato ainda não abriu o contrato."}</p>
+              </>
+            )}
+          </div>
         )}
         {lead.contratoDocId && lead.tokenPublico && <a href={`/api/public/franquia/contrato/${lead.tokenPublico}`} className="block text-center text-xs font-bold text-blue-700 underline">📄 Baixar contrato em PDF{lead.contratoAssinadoEm ? " (assinado)" : ""}</a>}
         {lead.franchiseId && <a href="/dashboard/franqueados" className="block text-center text-xs font-bold text-blue-700 underline">Ver unidade criada</a>}
