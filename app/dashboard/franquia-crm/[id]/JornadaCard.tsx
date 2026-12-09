@@ -46,6 +46,18 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
     } finally { setBusy(false); }
   }
 
+  async function copiarCadastro() {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`/api/app/franquia-crm/${lead.id}/jornada`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "link" }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setMsg(d.error || "Erro ao gerar o link."); return; }
+      setLink(d.cadastroUrl);
+      try { await navigator.clipboard.writeText(d.cadastroUrl); setMsg(`Link do cadastro de fechamento copiado! Vale até ${new Date(d.expiraEm).toLocaleDateString("pt-BR")}. Mande ao candidato.`); } catch { setMsg("Link gerado. Copie o campo abaixo."); }
+      onChange();
+    } finally { setBusy(false); }
+  }
+
   const [assin, setAssin] = useState<{ shortLink: string; visualizou: boolean; visualizouEm: string | null } | null>(null);
   async function linkAssinatura(abrirWhats: boolean) {
     setBusy(true); setMsg("");
@@ -88,6 +100,11 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
         {lead.tokenPublico && lead.linkExpiraEm && (
           <p className="text-[11px] text-slate-500">Link válido até <b>{new Date(lead.linkExpiraEm).toLocaleDateString("pt-BR")}</b> (30 dias após o envio){new Date(lead.linkExpiraEm) < new Date() ? " — EXPIRADO" : ""}.{" "}
             <button disabled={busy} onClick={() => chamar("link", { renovar: true })} className="font-bold text-blue-700 underline">Renovar +30 dias</button></p>
+        )}
+        {!lead.contratoDocId && (
+          <button disabled={busy} onClick={copiarCadastro} className="w-full rounded-lg border-2 border-[#0f2a5e] px-3 py-2 text-sm font-bold text-[#0f2a5e] disabled:opacity-50">
+            📝 Copiar link do cadastro de fechamento (dados p/ contrato)
+          </button>
         )}
         {link && <input readOnly value={link} onFocus={e => e.target.select()} className="w-full rounded border border-slate-200 px-2 py-1 text-xs" />}
         {lead.cadastroEm && !lead.contratoDocId && (

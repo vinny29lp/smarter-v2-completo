@@ -93,6 +93,7 @@ function NovoLeadModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
             <select className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" value={form.origem} onChange={(e) => set("origem", e.target.value)}>
               <option value="manual">Manual</option>
               <option value="meta_ads">Meta Ads</option>
+              <option value="trafego_pago">Tráfego pago (página)</option>
               <option value="indicacao">Indicação</option>
               <option value="organico">Orgânico</option>
               <option value="evento">Evento</option>

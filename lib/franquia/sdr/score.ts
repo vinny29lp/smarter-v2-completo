@@ -58,7 +58,7 @@ export interface ResultadoScore {
   motivos: string[];
 }
 
-const PESO_ORIGEM: Record<string, number> = { indicacao: 15, evento: 10, organico: 10, meta_ads: 5, manual: 5 };
+const PESO_ORIGEM: Record<string, number> = { indicacao: 15, evento: 10, organico: 10, meta_ads: 5, trafego_pago: 5, manual: 5 };
 
 export function calcularScore(e: EntradaScore): ResultadoScore {
   if (!e.optIn) return { score: 0, temperatura: "FRIO", motivos: ["Sem consentimento para contato"] };
