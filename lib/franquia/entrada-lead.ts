@@ -43,6 +43,22 @@ export async function ingerirLeadFranquia(
     await prisma.franquiaNota.create({
       data: { id: nanoid(), leadId: dup.id, tipo: "nota", texto: `🔁 Preencheu de novo o formulário (${origemTxt}).${resumoExtras ? ` ${resumoExtras}` : ""}`.slice(0, 1000) },
     });
+    // Quem já está no CRM voltou a se interessar: avisa a Matriz (antes ficava só uma nota escondida na ficha).
+    try {
+      const nomeDup = await prisma.franquiaLead.findUnique({ where: { id: dup.id }, select: { nomeCompleto: true } });
+      const us = await prisma.user.findMany({ where: { role: "FRANQUEADORA", active: true }, select: { id: true } });
+      if (us.length) {
+        await prisma.notification.createMany({
+          data: us.map((u) => ({
+            userId: u.id, titulo: "🔁 Lead de franquia voltou a se cadastrar",
+            mensagem: `${nomeDup?.nomeCompleto || nome} preencheu o formulário de novo (${origemTxt}). Já está no CRM: retome o contato.`,
+            tipo: "franquia_lead", link: `/dashboard/franquia-crm/${dup.id}`,
+          })),
+        });
+      }
+    } catch (e: any) {
+      console.error("[franquia-entrada] aviso de reenvio falhou:", e?.message);
+    }
     return { status: "duplicado", leadId: dup.id };
   }
 
