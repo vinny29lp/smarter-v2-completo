@@ -146,6 +146,7 @@ export default function TerritorioPage() {
         </div>
         <button onClick={sincronizar} className="text-sm font-semibold border border-slate-300 bg-white rounded-lg px-3 py-2 hover:bg-slate-50">🔗 Ligar unidades ao mapa</button>
       </div>
+      <LinkAgente />
       {sync && <p className="text-xs text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-2 mb-3">{sync}</p>}
       {erro && <p className="text-sm text-red-600 mb-3">{erro}</p>}
 
@@ -515,6 +516,48 @@ function PainelFicha({ ficha, subareaId, onClose, onChanged }: { ficha: Ficha; s
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Link público (somente leitura) das regiões para o agente de vendas da Alizo. */
+function LinkAgente() {
+  const [info, setInfo] = useState<{ ativo: boolean; url?: string; apiUrl?: string } | null>(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { fetch("/api/app/territorio/link").then((r) => r.json()).then(setInfo).catch(() => setInfo({ ativo: false })); }, []);
+  async function acao(a: "gerar" | "revogar") {
+    if (a === "gerar" && info?.ativo && !window.confirm("Gerar um link novo desliga o link atual (quem o tem perde o acesso). Continuar?")) return;
+    if (a === "revogar" && !window.confirm("Desligar o link? O agente deixa de conseguir consultar as regiões.")) return;
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch("/api/app/territorio/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: a }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setMsg(d.error || "Erro."); return; }
+      setInfo(d); setMsg(a === "gerar" ? "Link novo gerado." : "Link desligado.");
+    } finally { setBusy(false); }
+  }
+  async function copiar(texto: string, rotulo: string) {
+    try { await navigator.clipboard.writeText(texto); setMsg(`${rotulo} copiado!`); } catch { window.prompt("Copie o link:", texto); }
+  }
+  return (
+    <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
+      <p className="text-sm font-black text-slate-800">🔗 Link para o agente de vendas (Alizo)</p>
+      <p className="mt-0.5 text-xs text-slate-500">Página só de leitura: mostra o que está disponível, parcial ou indisponível, sem nomes de franqueados, contatos ou valores. Funciona sem login e sempre atualizada.</p>
+      {info === null ? <p className="mt-2 text-xs text-slate-400">Carregando…</p> : info.ativo && info.url ? (
+        <div className="mt-2 space-y-2">
+          <input readOnly value={info.url} onFocus={(e) => e.target.select()} className="w-full rounded border border-slate-200 px-2 py-1 text-xs" />
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => copiar(info.url!, "Link da página")} className="rounded-lg bg-[#0f2a5e] px-3 py-1.5 text-xs font-bold text-white">📋 Copiar link da página</button>
+            <button onClick={() => copiar(info.apiUrl!, "Link de dados (JSON)")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">🤖 Copiar link de dados (para o agente automático)</button>
+            <button disabled={busy} onClick={() => acao("gerar")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">Gerar novo link</button>
+            <button disabled={busy} onClick={() => acao("revogar")} className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700">Desligar</button>
+          </div>
+        </div>
+      ) : (
+        <button disabled={busy} onClick={() => acao("gerar")} className="mt-2 rounded-lg bg-[#f5c400] px-3 py-2 text-sm font-black text-[#0f2a5e] disabled:opacity-50">Gerar link de acesso</button>
+      )}
+      {msg && <p className="mt-2 text-xs font-semibold text-slate-600">{msg}</p>}
     </div>
   );
 }
