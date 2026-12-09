@@ -4,15 +4,16 @@ import { useState } from "react";
 
 type Ini = { nome: string; email: string; telefone: string; cidade: string; uf: string };
 
-export function CadastroForm({ token, inicial }: { token: string; inicial: Ini }) {
-  const [v, setV] = useState<Record<string, string>>({ ...inicial, cpf: "", dataNasc: "", nomeUnidade: "", razaoSocial: "", cnpj: "", endereco: "", cep: "", regioes: inicial.cidade });
+/** Sem `token` = cadastro livre (o lead é criado ao enviar). */
+export function CadastroForm({ token, inicial }: { token?: string; inicial: Ini }) {
+  const [v, setV] = useState<Record<string, string>>({ ...inicial, site: "", cpf: "", dataNasc: "", nomeUnidade: "", razaoSocial: "", cnpj: "", endereco: "", cep: "", regioes: inicial.cidade });
   const [erro, setErro] = useState(""); const [ok, setOk] = useState(false); const [env, setEnv] = useState(false);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV({ ...v, [k]: e.target.value });
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault(); setEnv(true); setErro("");
     try {
-      const r = await fetch(`/api/public/franquia/cadastro/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v) });
+      const r = await fetch(token ? `/api/public/franquia/cadastro/${token}` : "/api/public/franquia/cadastro", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) setErro(d.error || "Não foi possível enviar."); else setOk(true);
     } finally { setEnv(false); }
@@ -52,6 +53,8 @@ export function CadastroForm({ token, inicial }: { token: string; inicial: Ini }
             <textarea value={v.regioes} onChange={set("regioes")} required rows={2} placeholder="Ex.: Icaraí, Niterói; São Francisco, Niterói; São Gonçalo" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             <span className="text-[11px] text-slate-400">Separe com “;”. Use “Bairro, Cidade” ou só a cidade. A Matriz confirma a região com você.</span></label>
         </section>
+        {/* Armadilha para robôs: pessoas não veem nem preenchem. */}
+        <input type="text" name="site" tabIndex={-1} autoComplete="off" value={v.site} onChange={set("site")} aria-hidden="true" style={{ position: "absolute", left: "-9999px", height: 0, width: 0, opacity: 0 }} />
         {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
         <button disabled={env} className="w-full rounded-xl bg-[#f5c400] py-3 font-black text-[#0f2a5e] disabled:opacity-50">{env ? "Enviando..." : "Enviar cadastro"}</button>
       </form>

@@ -94,6 +94,7 @@ function NovoLeadModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
               <option value="manual">Manual</option>
               <option value="meta_ads">Meta Ads</option>
               <option value="trafego_pago">Tráfego pago (página)</option>
+              <option value="cadastro_direto">Cadastro direto (link)</option>
               <option value="indicacao">Indicação</option>
               <option value="organico">Orgânico</option>
               <option value="evento">Evento</option>
@@ -158,6 +159,11 @@ export default function FranquiaCrmPage() {
   const [kpis, setKpis]     = useState<Kpis | null>(null);
   const [loading, setLoading] = useState(true);
   const [novoModal, setNovoModal] = useState(false);
+  const [copiado, setCopiado] = useState("");
+  async function copiarLink(chave: string, caminho: string) {
+    const url = `${window.location.origin}${caminho}`;
+    try { await navigator.clipboard.writeText(url); setCopiado(chave); setTimeout(() => setCopiado(""), 2500); } catch { window.prompt("Copie o link:", url); }
+  }
   const [filtroEtapa, setFiltroEtapa] = useState("");
   const [filtroFrio, setFiltroFrio]   = useState("");
   const [q, setQ] = useState("");
@@ -207,6 +213,12 @@ export default function FranquiaCrmPage() {
           <Link href="/dashboard/franquia-crm/importar">
             <Button variant="ghost" className="text-sm">📥 Importar CSV</Button>
           </Link>
+          <Button variant="ghost" className="text-sm" onClick={() => copiarLink("captacao", "/franquia/quero-conhecer")}>
+            {copiado === "captacao" ? "✅ Copiado!" : "🔗 Link de captação (anúncios)"}
+          </Button>
+          <Button variant="ghost" className="text-sm" onClick={() => copiarLink("cadastro", "/franquia/cadastro")}>
+            {copiado === "cadastro" ? "✅ Copiado!" : "📝 Link de cadastro de fechamento"}
+          </Button>
           <Button onClick={() => setNovoModal(true)} className="bg-blue-900 hover:bg-blue-800 text-sm">
             + Novo Lead
           </Button>
