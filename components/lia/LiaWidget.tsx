@@ -51,6 +51,13 @@ export function LiaWidget({ contexto, iesToken }: LiaWidgetProps) {
 
   const endpoint = contexto === "IES" ? `/api/ies/${iesToken}/lia` : "/api/app/ai/lia";
 
+  // O coach do treinamento abre o chat quando o franqueado diz que tem uma dúvida.
+  useEffect(() => {
+    const abrir = () => setOpen(true);
+    window.addEventListener("lia:abrir", abrir);
+    return () => window.removeEventListener("lia:abrir", abrir);
+  }, []);
+
   useEffect(() => {
     if (!open || historicoCarregado) return;
     setCarregandoHistorico(true);

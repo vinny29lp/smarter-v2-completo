@@ -87,6 +87,7 @@ export async function POST(req: Request, { params }: { params: { token: string }
 
       const resp = await fetch("https://api.autentique.com.br/v2/graphql", {
         method: "POST",
+        cache: "no-store",
         headers: { Authorization: `Bearer ${token_autentique}` },
         body: fd,
         signal: AbortSignal.timeout(25_000),

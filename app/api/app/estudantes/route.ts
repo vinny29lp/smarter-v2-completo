@@ -1,3 +1,4 @@
+import { unidadeEmTreino } from "@/lib/onboarding/treino";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -73,7 +74,9 @@ export async function POST(req: Request) {
 
   try {
     // Estudantes sempre ligados ao Admin (franchiseId = null) para não se perder ao excluir uma unidade
-    const franchiseId: undefined = undefined;
+    // Exceção: o estudante de teste do treinamento fica na unidade, para ser conferido e depois apagado.
+    const unidade = (session.user as any).franchiseId as string | undefined;
+    const franchiseId = (await unidadeEmTreino(unidade)) ? unidade : undefined;
     const hash = await bcrypt.hash(senhaPlain, 10);
 
     const user = await prisma.user.create({

@@ -39,6 +39,7 @@ export async function POST(req: Request) {
   for (const leadgenId of leadgenIdsDoWebhook(evento)) {
     try {
       const r = await fetch(`${GRAPH}/${encodeURIComponent(leadgenId)}?fields=field_data,created_time,ad_name,form_id`, {
+        cache: "no-store",
         headers: { Authorization: `Bearer ${pageToken}` },
         signal: AbortSignal.timeout(15_000),
       });

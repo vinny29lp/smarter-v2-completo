@@ -25,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: { token: string }
     try {
       const st = await buscarStatusAutentique(lead.contratoDocId);
       if (st.signedUrl) {
-        const r = await fetch(st.signedUrl, { signal: AbortSignal.timeout(20_000) });
+        const r = await fetch(st.signedUrl, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
         if (r.ok) return pdfResp(await r.arrayBuffer(), "Contrato-de-Franquia-Smarter-assinado.pdf");
       }
     } catch (e: any) { console.error("[contrato-pdf] assinado indisponível:", e?.message); }

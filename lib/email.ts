@@ -73,6 +73,7 @@ export async function sendMail(
 
     const res = await fetch(RESEND_URL, {
       method: "POST",
+      cache: "no-store",
       headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
@@ -696,15 +697,23 @@ export async function enviarMiniutaPropriaParaSmarter(params: {
   );
 }
 
-// ── Franquia vendida: contrato assinado → manual de implantação + credenciais ──
+// ── Franquia vendida: contrato assinado → boas-vindas + credenciais + trilha ──
 export async function enviarManualImplantacao(params: {
   email: string; nome: string; nomeUnidade: string; senha: string; manualUrl: string;
 }): Promise<boolean> {
+  const primeiro = params.nome.trim().split(/\s+/)[0];
+  const p = 'style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 14px"';
+  const h = 'style="color:#0f2a5e;font-size:15px;font-weight:900;margin:22px 0 8px"';
   const corpo = `
-    <p style="color:#475569;margin-bottom:16px">Olá, <strong>${params.nome}</strong>! Recebemos o seu contrato assinado. <strong>Bem-vindo(a) à rede Smarter Estágios!</strong></p>
-    <p style="color:#475569;font-size:14px">A unidade <strong>${params.nomeUnidade}</strong> já foi criada. Antes de usar o sistema você precisa concluir o <strong>treinamento inicial</strong> e acertar pelo menos <strong>8 de 10</strong> perguntas do quiz. O passo a passo completo está no manual de implantação:</p>
-    <a href="${params.manualUrl}" class="btn">Abrir o Manual de Implantação →</a>
-    <p style="color:#475569;font-size:13px;margin-top:12px">Seu contrato assinado em PDF também está disponível para baixar e guardar na página do manual.</p>
+    <p ${p}>Olá, <strong>${primeiro}</strong>! <strong>Parabéns!</strong> Recebemos o seu contrato assinado e a unidade <strong>${params.nomeUnidade}</strong> já faz parte da rede Smarter Estágios. Você acaba de dar um passo grande: agora é um(a) empresário(a) de um mercado que abre portas para empresas e para estudantes.</p>
+
+    <p ${h}>O mercado de estágios e 2027</p>
+    <p ${p}>O estágio é um dos principais caminhos de entrada no trabalho no Brasil. As empresas precisam formar gente, os estudantes precisam da primeira experiência, e a Lei 11.788/2008 pede organização: termo de compromisso, seguro, acompanhamento e relatórios. É esse trabalho que a sua unidade entrega.</p>
+    <p ${p}>2027 começa cheio de oportunidades: início de ano e de semestre letivo concentram abertura de vagas, muitas empresas ainda não têm um programa de estágio organizado e há instituições de ensino esperando um parceiro presente na região. Quem chega primeiro e acompanha de perto ganha a confiança.</p>
+
+    <p ${h}>O seu empenho é o que decide</p>
+    <p ${p}>A Smarter entrega marca, sistema, treinamento, material de venda e os funcionários digitais (Lia e Victor). Mas <strong>o sucesso do negócio depende da sua dedicação</strong>: visitar empresas toda semana, responder rápido, cuidar de cada estagiário e seguir a rotina da rede. Não há resultado garantido sem trabalho; com constância, a sua carteira cresce contrato a contrato. A primeira meta é chegar aos 30 contratos.</p>
+
     <div class="box">
       <div class="label">Seu acesso ao sistema</div>
       <div style="margin-top:8px">
@@ -712,10 +721,21 @@ export async function enviarManualImplantacao(params: {
         <div class="label" style="margin-top:8px">Senha temporária</div><div class="value">${params.senha}</div>
       </div>
     </div>
-    <a href="${APP_URL}/login" class="btn">Entrar no sistema →</a>
-    <p style="color:#94a3b8;font-size:12px;margin-top:16px">Ao entrar, o sistema leva você direto ao treinamento. Troque a senha após o primeiro acesso.</p>
+    <a href="${APP_URL}/login" class="btn">Entrar e começar o treinamento →</a>
+    <p style="color:#94a3b8;font-size:12px;margin-top:10px">Para trocar a senha, use “Trocar senha” no alto da tela de treinamento.</p>
+
+    <p ${h}>A sua trilha até começar a operar</p>
+    <ol style="color:#475569;font-size:14px;line-height:1.8;padding-left:18px;margin:0 0 14px">
+      <li><strong>Universidade Smarter:</strong> conclua todos os módulos.</li>
+      <li><strong>Prova final:</strong> acerte pelo menos 8 de 10.</li>
+      <li><strong>Treinamento do sistema com a Lia:</strong> todas as abas, com cadastros de teste que são apagados no final (reserve uns 40 minutos).</li>
+      <li><strong>Sistema liberado:</strong> abra o primeiro mês e comece a operar.</li>
+    </ol>
+    <p ${p}>O sistema só é liberado para trabalhar depois dessa trilha. O passo a passo e o seu contrato em PDF estão no manual:</p>
+    <a href="${params.manualUrl}" class="btn">Abrir o Manual de Implantação →</a>
+    <p ${p} >Conte com a gente. Boas vendas e sucesso!<br/><strong>Equipe Smarter Estágios</strong></p>
   `;
-  return sendMail(params.email, `Contrato assinado — manual de implantação da unidade ${params.nomeUnidade}`, base("Sua franquia começa agora", corpo));
+  return sendMail(params.email, `Parabéns, ${primeiro}! Bem-vindo(a) à Smarter Estágios — seu acesso e próximos passos`, base("Sua franquia começa agora", corpo));
 }
 
 // ── Lia: ritmo semanal de visitas (aviso interno ao franqueado) ──

@@ -41,11 +41,15 @@ export function validarCadastro(b: any): { ok: true; dados: CadastroFranquia } |
 }
 
 /** "Icaraí, Niterói; Centro, São Gonçalo" → regiões [{cidade, bairro?}] (cidade padrão = cidade da unidade). */
+export const semUf = (cidade: string) => String(cidade || "").replace(/\s*[-\/]\s*[A-Za-z]{2}\s*$/, "").trim();
+
 export function regioesDoCadastro(c: Pick<CadastroFranquia, "regioes" | "cidade" | "uf">): { cidade: string; uf: string; bairro?: string }[] {
+  // "Taubaté - SP" digitado no campo de cidade viraria "Taubaté - SP - SP" na prospecção.
+  const uf = c.uf;
   const itens = c.regioes.split(/[;\n]/).map(s => s.trim()).filter(Boolean);
-  const out = itens.map(it => {
+  const out = itens.map(bruto => semUf(bruto)).map(it => {
     const [a, b] = it.split(",").map(s => s.trim());
     return b ? { bairro: a, cidade: b, uf: c.uf } : { cidade: a, uf: c.uf };
   });
-  return out.length ? out : [{ cidade: c.cidade, uf: c.uf }];
+  return out.length ? out : [{ cidade: semUf(c.cidade), uf }];
 }

@@ -180,6 +180,7 @@ export async function callAI(opts: AICallOptions): Promise<AICallResult> {
   try {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      cache: "no-store",
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
@@ -317,6 +318,7 @@ export async function callAIChat(opts: AIChatOptions): Promise<AICallResult> {
   try {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      cache: "no-store",
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",

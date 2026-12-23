@@ -64,7 +64,8 @@ export async function GET(
 
     // Proxy do PDF
     const resp = await fetch(signedUrl, {
-      headers: { Accept: "application/pdf, application/octet-stream, */*" },
+      cache: "no-store",
+              headers: { Accept: "application/pdf, application/octet-stream, */*" },
     });
 
     if (!resp.ok) {
@@ -79,6 +80,7 @@ export async function GET(
               data: { signedUrl },
             });
             const resp2 = await fetch(signedUrl, {
+              cache: "no-store",
               headers: { Accept: "application/pdf, application/octet-stream, */*" },
             });
             if (resp2.ok) {

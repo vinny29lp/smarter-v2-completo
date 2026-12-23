@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import Link from "next/link";
+import { unidadesEmImplantacao } from "@/lib/franquia/acompanhamento";
+import { TrilhaImplantacao } from "@/components/franqueados/TrilhaImplantacao";
 
 export default async function FranqueadosPage() {
   const session = await getServerSession(authOptions);
@@ -22,6 +24,7 @@ export default async function FranqueadosPage() {
     orderBy: { pontuacao: "desc" },
   });
 
+  const implantacao = await unidadesEmImplantacao().catch((e) => { console.error("[franqueados] implantação:", e?.message); return []; });
   const ativos = franqueados.filter(f => f.status === "ATIVO").length;
 
   return (
@@ -36,6 +39,8 @@ export default async function FranqueadosPage() {
           + Novo Franqueado
         </Link>
       </div>
+
+      <TrilhaImplantacao unidades={implantacao} />
 
       <Card>
         <table className="w-full">

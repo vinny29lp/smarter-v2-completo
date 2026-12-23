@@ -6,7 +6,7 @@ import { buscarStatusAutentique } from "@/lib/autentique";
 import { enviarManualImplantacao } from "@/lib/email";
 import { sincronizarFranquiaAlizo } from "@/lib/alizo/provisionar";
 import { normalizarRegioes } from "@/lib/onboarding/regras";
-import { regioesDoCadastro, type CadastroFranquia } from "./cadastro";
+import { regioesDoCadastro, semUf, type CadastroFranquia } from "./cadastro";
 
 const _raw = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "";
 export const APP_URL = (_raw && !_raw.includes("localhost") && !_raw.includes("127.0.0")) ? _raw.replace(/\/$/, "") : "https://sistema.smarterestagios.com.br";
@@ -44,7 +44,7 @@ export async function ativarFranquiaPorLead(leadId: string): Promise<{ ok: boole
         data: {
           name: c.nomeUnidade, razaoSocial: c.razaoSocial, cnpj: c.cnpj || null, cpf: c.cpf,
           dataNasc: c.dataNasc ? new Date(c.dataNasc) : null,
-          responsavel: c.nome, email: c.email, telefone: c.telefone, cidade: c.cidade, uf: c.uf, endereco: c.endereco, cep: c.cep,
+          responsavel: c.nome, email: c.email, telefone: c.telefone, cidade: semUf(c.cidade), uf: c.uf, endereco: c.endereco, cep: c.cep,
           mensalidade: 250, plano: "completo",
           regioesAtuacao: normalizarRegioes(regioesDoCadastro(c)) as any,
           onboardingObrigatorio: true, quizObrigatorio: true,
@@ -61,6 +61,11 @@ export async function ativarFranquiaPorLead(leadId: string): Promise<{ ok: boole
   }
 
   await prisma.franquiaLead.update({ where: { id: leadId }, data: { franchiseId: franchise.id } });
+  // A região reservada para o candidato passa a ser da unidade (senão a cidade conta a reserva e a unidade em dobro).
+  await prisma.territorioOcupacao.updateMany({
+    where: { leadId, tipo: "RESERVADA" },
+    data: { franchiseId: franchise.id, tipo: "ATIVA", observacao: "Reserva convertida na assinatura do contrato" },
+  }).catch((e: any) => console.error("[jornada] território:", e?.message));
   await sincronizarFranquiaAlizo(franchise.id).catch((e: any) => console.error("[jornada] Alizo:", e?.message));
 
   const enviado = await enviarManualImplantacao({

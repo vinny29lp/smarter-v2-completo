@@ -6,10 +6,11 @@ export const metadata: Metadata = { title: "Manual de Implantação | Smarter Es
 export const dynamic = "force-dynamic";
 
 const PASSOS: { t: string; d: string }[] = [
-  { t: "Entre no sistema", d: "Use o e-mail e a senha temporária que você recebeu. Troque a senha no primeiro acesso." },
-  { t: "Faça o treinamento inicial", d: "Ao entrar, o sistema leva você ao treinamento da Universidade Smarter: equipe digital (Lia, Victor, Recrutador e Felipe), operação da unidade e a rota dos 30 contratos." },
-  { t: "Passe no quiz: 8 acertos em 10", d: "O sistema só é liberado após a aprovação. Se não passar, revise o conteúdo e tente de novo com novas perguntas." },
-  { t: "Conclua o assistente da Lia", d: "Confira os dados da unidade, a região de atuação, faça o tour das telas e abra o mês de operação." },
+  { t: "Entre no sistema", d: "Use o e-mail e a senha temporária que você recebeu. Para trocar a senha, use “Trocar senha” no alto da tela de treinamento." },
+  { t: "Conclua a Universidade Smarter", d: "Todos os módulos: equipe digital (Lia, Victor, Recrutador e Felipe), operação da unidade e a rota dos 30 contratos." },
+  { t: "Passe na prova final: 8 acertos em 10", d: "Se não passar, revise o conteúdo e tente de novo com novas perguntas." },
+  { t: "Faça o treinamento do sistema com a Lia", d: "Ela mostra cada aba, pergunta se você entendeu e pede cadastros de teste, que são apagados no final. Reserve cerca de 40 minutos." },
+  { t: "Libere o sistema e abra o primeiro mês", d: "Só depois da trilha completa o sistema fica disponível para trabalhar." },
   { t: "Defina sua rotina semanal", d: "Comece todo dia pela tela Hoje. Trate os avisos de contato humano do Victor no mesmo dia." },
   { t: "Visite pelo menos 10 empresas por semana", d: "Apresente a Smarter, deixe a proposta e envie o link de levantamento de perfil no mesmo dia." },
   { t: "Rumo aos 30 contratos", d: "Esse é o objetivo inicial da sua unidade. Acompanhe o seu ritmo e peça apoio à Matriz sempre que precisar." },

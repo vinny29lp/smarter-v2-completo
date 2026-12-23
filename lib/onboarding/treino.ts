@@ -5,7 +5,14 @@
  */
 import { prisma } from "@/lib/prisma";
 
-export type Pratica = "pratica_empresa" | "pratica_crm" | "pratica_vaga" | "pratica_estudante" | "pratica_processo" | "pratica_contrato";
+export type Pratica = "pratica_empresa" | "pratica_crm" | "pratica_vaga" | "pratica_estudante" | "pratica_processo" | "pratica_contrato" | "pratica_instituicao" | "pratica_equipe";
+
+/** A unidade está no meio do treinamento: o que ela criar agora é teste e precisa ser rastreável. */
+export async function unidadeEmTreino(franchiseId?: string | null): Promise<boolean> {
+  if (!franchiseId || franchiseId === "FRANQUEADORA") return false;
+  const f: any = await prisma.franchise.findUnique({ where: { id: franchiseId }, select: { onboardingObrigatorio: true, onboardingConcluidoEm: true, onboardingPassos: true } as any }).catch(() => null);
+  return !!f?.onboardingObrigatorio && !f?.onboardingConcluidoEm && !!f?.onboardingPassos?.treino_iniciado_em;
+}
 
 /** Limite por tipo: acima disso não é treino, é uso real, e a limpeza não apaga nada. */
 export const LIMITE_TREINO_POR_TIPO = 25;
@@ -20,20 +27,24 @@ export async function verificarPratica(franchiseId: string, id: Pratica, desde: 
     case "pratica_estudante": n = await prisma.student.count({ where: f }); o = "um estudante"; break;
     case "pratica_processo": n = await prisma.application.count({ where: { createdAt: { gte: desde }, vacancy: { franchiseId } } }); o = "um candidato na vaga"; break;
     case "pratica_contrato": n = await prisma.contract.count({ where: f }); o = "um contrato"; break;
+    case "pratica_instituicao": n = await prisma.institution.count({ where: f }); o = "uma instituição"; break;
+    case "pratica_equipe": n = await prisma.user.count({ where: { ...f, role: "FUNCIONARIO" } }); o = "um colaborador"; break;
   }
   return n > 0 ? { ok: true, detalhe: "Conferido!" } : { ok: false, detalhe: `Ainda não encontrei ${o} criado por você neste treino. Cadastre e clique em Conferir de novo.` };
 }
 
-export interface ResumoTreino { empresas: number; leads: number; vagas: number; estudantes: number; candidaturas: number; contratos: number }
+export interface ResumoTreino { empresas: number; leads: number; vagas: number; estudantes: number; candidaturas: number; contratos: number; instituicoes: number; colaboradores: number }
 
 export async function resumoTreino(franchiseId: string, desde: Date): Promise<ResumoTreino> {
   const f = { franchiseId, createdAt: { gte: desde } };
-  const [empresas, leads, vagas, estudantes, candidaturas, contratos] = await Promise.all([
+  const [empresas, leads, vagas, estudantes, candidaturas, contratos, instituicoes, colaboradores] = await Promise.all([
     prisma.company.count({ where: f }), prisma.crmLead.count({ where: f }), prisma.vacancy.count({ where: f }),
     prisma.student.count({ where: f }), prisma.application.count({ where: { createdAt: { gte: desde }, vacancy: { franchiseId } } }),
     prisma.contract.count({ where: f }),
+    prisma.institution.count({ where: f }),
+    prisma.user.count({ where: { ...f, role: "FUNCIONARIO" } }),
   ]);
-  return { empresas, leads, vagas, estudantes, candidaturas, contratos };
+  return { empresas, leads, vagas, estudantes, candidaturas, contratos, instituicoes, colaboradores };
 }
 
 /** Apaga TUDO que a unidade criou desde o início do treino. Devolve o que removeu. */
@@ -78,6 +89,12 @@ export async function limparDadosTreino(franchiseId: string, desde: Date): Promi
     await tx.vagaSolicitacao.deleteMany({ where: { companyId: { in: empId } } });
     await tx.user.deleteMany({ where: { companyId: { in: empId }, role: "EMPRESA" } });
     await tx.company.deleteMany({ where: { id: { in: empId } } });
+    await tx.institution.deleteMany({ where: f });
+    const colaboradores = (await tx.user.findMany({ where: { ...f, role: "FUNCIONARIO" }, select: { id: true } })).map(x => x.id);
+    await tx.employee.deleteMany({ where: { userId: { in: colaboradores } } });
+    await tx.notification.deleteMany({ where: { userId: { in: colaboradores } } });
+    await tx.activityLog.deleteMany({ where: { userId: { in: colaboradores } } });
+    await tx.user.deleteMany({ where: { id: { in: colaboradores } } });
   }, { timeout: 30_000 });
 
   return antes;

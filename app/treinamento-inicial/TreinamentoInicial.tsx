@@ -46,8 +46,9 @@ export function TreinamentoInicial({ podeResponder }: { podeResponder: boolean }
         <div className="rounded-2xl bg-[#0f2a5e] p-6 text-white">
           <p className="text-xs font-bold uppercase tracking-widest text-[#f5c400]">Universidade Smarter</p>
           <h1 className="mt-1 text-2xl font-black">Treinamento inicial da sua unidade</h1>
-          <p className="mt-2 text-sm text-white/80">Conclua todos os módulos na Universidade Smarter e faça a prova final de 10 perguntas. Com {min} ou mais acertos, o painel da sua unidade é liberado.</p>
+          <p className="mt-2 text-sm text-white/80">Conclua todos os módulos na Universidade Smarter e faça a prova final de 10 perguntas. Com {min} ou mais acertos, você segue para o treinamento do sistema com a Lia; só depois dele o sistema é liberado para trabalhar.</p>
           <button onClick={() => signOut({ callbackUrl: "/login" })} className="mt-3 text-xs underline text-white/70">Sair</button>
+          <a href="/trocar-senha" className="ml-4 text-xs underline text-white/70">Trocar senha</a>
         </div>
 
         {!podeResponder && <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">Somente o franqueado responsável pode concluir o treinamento. Você pode estudar na Universidade, mas o sistema será liberado depois da aprovação dele.</div>}

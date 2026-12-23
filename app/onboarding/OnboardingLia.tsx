@@ -52,9 +52,12 @@ export function OnboardingLia({ podeEditar }: { podeEditar: boolean }) {
             <div>
               <p className="text-xs font-semibold text-[#f5c400] tracking-wide">LIA · SUA ASSISTENTE</p>
               <h1 className="text-2xl font-bold mt-1">Bem-vindo, {e.unidade.responsavel.split(" ")[0]}! Vamos deixar a {e.unidade.nome} pronta.</h1>
-              <p className="text-sm text-blue-100 mt-2">Este é o treinamento completo do sistema e leva cerca de 20 minutos: eu te mostro cada tela, você usa de verdade com dados de teste, e no final eu apago tudo. O sistema só é liberado quando o treinamento terminar; depois disso eu (Lia, administrativo e RH) e o Victor (Sales, comercial) começamos a trabalhar com você.</p>
+              <p className="text-sm text-blue-100 mt-2">Este é o treinamento completo do sistema e leva cerca de 40 minutos: eu te mostro cada tela, você usa de verdade com dados de teste, e no final eu apago tudo. O sistema só é liberado quando o treinamento terminar; depois disso eu (Lia, administrativo e RH) e o Victor (Sales, comercial) começamos a trabalhar com você.</p>
             </div>
-            <button onClick={() => signOut({ callbackUrl: "/login" })} className="text-xs text-blue-200 hover:text-white whitespace-nowrap">Sair</button>
+            <div className="flex gap-3 whitespace-nowrap">
+              <a href="/trocar-senha" className="text-xs text-blue-200 hover:text-white">Trocar senha</a>
+              <button onClick={() => signOut({ callbackUrl: "/login" })} className="text-xs text-blue-200 hover:text-white">Sair</button>
+            </div>
           </div>
           <div className="mt-4 h-2.5 rounded-full bg-white/20 overflow-hidden"><div className="h-full bg-[#f5c400] transition-all" style={{ width: `${pct}%` }} /></div>
           <p className="text-xs text-blue-100 mt-1.5">{e.feitos} de {e.total} passos · {pct}%</p>
@@ -96,7 +99,7 @@ export function OnboardingLia({ podeEditar }: { podeEditar: boolean }) {
 
                   {!p.feito && podeEditar && p.id === "compromisso" && (
                     <div className="mt-3">
-                      <button disabled={busy} onClick={async () => { await enviar({ passo: "compromisso" }); }} className="rounded-xl bg-[#f5c400] px-5 py-2.5 text-sm font-black text-[#0f2a5e] disabled:opacity-50">Reservei 20 minutos, vamos começar</button>
+                      <button disabled={busy} onClick={async () => { await enviar({ passo: "compromisso" }); }} className="rounded-xl bg-[#f5c400] px-5 py-2.5 text-sm font-black text-[#0f2a5e] disabled:opacity-50">Reservei 40 minutos, vamos começar</button>
                     </div>
                   )}
 
@@ -105,7 +108,7 @@ export function OnboardingLia({ podeEditar }: { podeEditar: boolean }) {
                       <a href={p.acao.href} className="inline-block rounded-xl bg-[#0f2a5e] px-4 py-2 text-sm font-bold text-white">{p.acao.rotulo} — a Lia te guia lá →</a>
                     </div>
                   )}
-                  {!p.feito && podeEditar && p.id === "tour_lia" && emFoco && (
+                  {!p.feito && podeEditar && p.id === "tour_lia" && emFoco && e.treinoIniciadoEm && (
                     <div className="mt-3"><button disabled={busy} onClick={() => enviar({ passo: p.id })} className="rounded-xl bg-[#0f2a5e] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Entendi, próximo passo</button></div>
                   )}
                 </div>
@@ -122,7 +125,7 @@ export function OnboardingLia({ podeEditar }: { podeEditar: boolean }) {
               {podeEditar && <button disabled={busy} onClick={liberar} className="mt-4 rounded-xl bg-[#f5c400] px-6 py-3 text-sm font-black text-[#0f2a5e] disabled:opacity-50">Liberar meu sistema</button>}
             </>
           ) : (
-            <p className="text-sm text-slate-500">O sistema só é liberado quando você concluir o treinamento completo (cerca de 20 minutos). Conclua todos os passos acima.</p>
+            <p className="text-sm text-slate-500">O sistema só é liberado quando você concluir o treinamento completo (cerca de 40 minutos). Conclua todos os passos acima.</p>
           )}
         </div>
       </div>

@@ -8,6 +8,7 @@ import { LiaWidget } from "@/components/lia/LiaWidget";
 import { CentralAcoes } from "@/components/lia/CentralAcoes";
 import { SupportWidget } from "@/components/support/SupportWidget";
 import { CoachTreino } from "@/components/lia/CoachTreino";
+import { NovidadesTrilha } from "@/components/franqueados/NovidadesTrilha";
 import { CaixaLiaAlerta } from "@/components/lia/CaixaLiaAlerta";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -39,7 +40,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       bloqueada = !!franchise?.acessoBloqueado && !emTolerancia;
       // Franquia nova: o sistema só destrava quando o assistente de primeiro acesso da Lia estiver 100%.
       onboardingPendente = !!franchise?.onboardingObrigatorio && !franchise?.onboardingConcluidoEm;
-      // Treinamento em andamento (franqueado já separou os 20 min): navega nas telas reais com o coach da Lia ao lado.
+      // Treinamento em andamento (franqueado já separou os 40 min): navega nas telas reais com o coach da Lia ao lado.
       treinando = onboardingPendente && role === "FRANQUEADO" && !!(franchise?.onboardingPassos as any)?.treino_iniciado_em;
     } catch (e) {
       // Erro de DB não pode derrubar o dashboard de toda a rede — segue sem bloquear
@@ -80,6 +81,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       {role === "FRANQUEADO" && <LiaWidget contexto="FRANQUEADO" />}
       {emTreino && <CoachTreino />}
       {role === "FRANQUEADORA" && <CaixaLiaAlerta />}
+      {role === "FRANQUEADORA" && <NovidadesTrilha />}
       {role !== "FRANQUEADO" && <SupportWidget />}
     </div>
   );

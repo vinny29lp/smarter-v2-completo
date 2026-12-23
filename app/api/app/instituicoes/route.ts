@@ -38,7 +38,10 @@ export async function POST(req: Request) {
   const body = await req.json();
   if (!body.name) return NextResponse.json({ error: "Nome é obrigatório." }, { status: 400 });
 
-  const inst = await prisma.institution.create({ data: body });
+  // A instituição criada por uma unidade fica registrada como dela (o treino precisa disso para apagar o teste).
+  const unidade = (session.user as any).franchiseId as string | undefined;
+  const daUnidade = ["FRANQUEADO", "FUNCIONARIO"].includes(session.user.role || "") && unidade && unidade !== "FRANQUEADORA";
+  const inst = await prisma.institution.create({ data: daUnidade ? { ...body, franchiseId: unidade } : body });
 
   // Enviar e-mail de boas-vindas se a instituição tiver e-mail cadastrado (não-bloqueante)
   if (inst.email) {

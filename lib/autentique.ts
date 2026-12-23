@@ -120,6 +120,7 @@ export async function enviarParaAutentique(
   // CRIT-001: timeout de 20s — evita hang de 30s no Lambda da Vercel se Autentique estiver lento
   const response = await fetch(AUTENTIQUE_API, {
     method: "POST",
+    cache: "no-store", // sem isto o Next guarda a resposta e o status fica congelado
     headers: { Authorization: `Bearer ${token}` },
     body: formData,
     signal: AbortSignal.timeout(20_000),
@@ -199,6 +200,7 @@ export async function buscarStatusAutentique(docId: string): Promise<AutentiqueD
   // CRIT-001: timeout de 15s — consulta de status é mais simples que envio
   const response = await fetch(AUTENTIQUE_API, {
     method: "POST",
+    cache: "no-store", // sem isto o Next guarda a resposta e o status fica congelado
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
@@ -276,6 +278,7 @@ export async function criarLinkAssinatura(publicId: string): Promise<string> {
 
   const response = await fetch(AUTENTIQUE_API, {
     method: "POST",
+    cache: "no-store", // sem isto o Next guarda a resposta e o status fica congelado
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,

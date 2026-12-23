@@ -120,6 +120,7 @@ export async function GET() {
         const resp = await fetch(
           `https://api.vercel.com/v6/deployments?projectId=${VERCEL_PROJECT}&limit=1&target=production`,
           {
+            cache: "no-store",
             headers: { Authorization: `Bearer ${VERCEL_TOKEN}` },
             signal: AbortSignal.timeout(5000),
           }
@@ -152,6 +153,7 @@ export async function GET() {
     if (RESEND_KEY) {
       try {
         const resp = await fetch("https://api.resend.com/emails?limit=100", {
+          cache: "no-store",
           headers: { Authorization: `Bearer ${RESEND_KEY}` },
           signal: AbortSignal.timeout(5000),
         });

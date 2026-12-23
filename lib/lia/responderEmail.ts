@@ -49,7 +49,7 @@ async function buscarConteudo(emailId: string): Promise<{ texto: string; headers
   if (!key) return null;
   try {
     const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`, {
-      headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000),
+      cache: "no-store", headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) { console.error("[lia-email] buscar conteúdo falhou:", r.status); return null; }
     const j: any = await r.json();
@@ -98,11 +98,11 @@ async function baixarPrimeiroAnexo(emailId: string, anexos: AnexoRecebido[]): Pr
   try {
     let url = aceito.download_url;
     if (!url && aceito.id) {
-      const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}/attachments/${encodeURIComponent(aceito.id)}`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) });
+      const r = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}/attachments/${encodeURIComponent(aceito.id)}`, { cache: "no-store", headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) });
       if (r.ok) url = ((await r.json()) as any).download_url;
     }
     if (!url) return null;
-    const f = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    const f = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
     if (!f.ok) return null;
     const buffer = Buffer.from(await f.arrayBuffer());
     if (buffer.length === 0 || buffer.length > 12 * 1024 * 1024) return null;
