@@ -5,6 +5,7 @@ export interface JornadaLead {
   id: string; tokenPublico: string | null; visualizacoes: number; apresentacaoAbertaEm: string | null; cofBaixadaEm: string | null;
   cadastroEm: string | null; contratoDocId: string | null; contratoEnviadoEm: string | null; contratoAssinadoEm: string | null;
   franchiseId: string | null; manualEnviadoEm: string | null;
+  pix?: { em: string; idPix: string; valor: number | null } | null;
   linkExpiraEm?: string | null; cadastro?: any; contratoRegiao?: string | null; contratoFormaPagamento?: string | null; valorInvestimento?: number | null;
 }
 
@@ -58,6 +59,17 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
     } finally { setBusy(false); }
   }
 
+  const [idPix, setIdPix] = useState(""); const [valorPix, setValorPix] = useState(""); const [conferi, setConferi] = useState(false);
+  async function pixAcao(acao: "conciliarPix" | "desfazerPix") {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`/api/app/franquia-crm/${lead.id}/jornada`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao, idPix, valor: valorPix, conferiNoExtrato: conferi }) });
+      const d = await r.json().catch(() => ({}));
+      setMsg(r.ok ? (acao === "conciliarPix" ? "Pix conciliado." : "Conciliação desfeita.") : (d.error || "Erro"));
+      if (r.ok) { setIdPix(""); setValorPix(""); setConferi(false); onChange(); }
+    } finally { setBusy(false); }
+  }
+
   const [assin, setAssin] = useState<{ shortLink: string; visualizou: boolean; visualizouEm: string | null } | null>(null);
   async function linkAssinatura(abrirWhats: boolean) {
     setBusy(true); setMsg("");
@@ -85,6 +97,7 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
     ["Contrato enviado", fmt(lead.contratoEnviadoEm)],
     ["Contrato assinado", fmt(lead.contratoAssinadoEm)],
     ["Manual enviado", fmt(lead.manualEnviadoEm)],
+    ["Pix conciliado", fmt(lead.pix?.em ?? null)],
   ];
 
   return (
@@ -143,6 +156,23 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
             )}
           </div>
         )}
+        {lead.contratoDocId && (lead.pix ? (
+          <div className="rounded-lg border border-green-200 bg-green-50 p-2 text-xs text-green-900">
+            <p><b>Pix conciliado</b>{lead.pix.valor != null ? ` · R$ ${lead.pix.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""} · {lead.pix.idPix}</p>
+            <button disabled={busy} onClick={() => { if (window.confirm("Desfazer a conciliação deste Pix?")) pixAcao("desfazerPix"); }} className="mt-1 font-bold text-red-700 underline">Desfazer</button>
+          </div>
+        ) : (
+          <details className="rounded-lg border border-slate-200 p-2 text-xs">
+            <summary className="cursor-pointer font-bold text-slate-700">💰 Conciliar o Pix deste contrato</summary>
+            <div className="mt-2 space-y-1.5">
+              <p className="text-slate-500">Só confirme o que você viu no extrato bancário. Comprovante enviado pelo candidato não vale.</p>
+              <input value={idPix} onChange={(e) => setIdPix(e.target.value)} placeholder="Identificador do Pix no extrato" className="w-full rounded border border-slate-300 px-2 py-1" />
+              <input type="number" step="0.01" value={valorPix} onChange={(e) => setValorPix(e.target.value)} placeholder="Valor recebido (R$)" className="w-full rounded border border-slate-300 px-2 py-1" />
+              <label className="flex gap-1.5"><input type="checkbox" checked={conferi} onChange={(e) => setConferi(e.target.checked)} />Conferi no extrato e é deste contrato.</label>
+              <button disabled={busy || !conferi} onClick={() => pixAcao("conciliarPix")} className="w-full rounded bg-slate-800 px-3 py-1.5 font-bold text-white disabled:opacity-50">Confirmar conciliação</button>
+            </div>
+          </details>
+        ))}
         {lead.contratoDocId && lead.tokenPublico && <a href={`/api/public/franquia/contrato/${lead.tokenPublico}`} className="block text-center text-xs font-bold text-blue-700 underline">📄 Baixar contrato em PDF{lead.contratoAssinadoEm ? " (assinado)" : ""}</a>}
         {lead.franchiseId && <a href="/dashboard/franqueados" className="block text-center text-xs font-bold text-blue-700 underline">Ver unidade criada</a>}
         {msg && <p className="text-xs font-semibold text-slate-600">{msg}</p>}

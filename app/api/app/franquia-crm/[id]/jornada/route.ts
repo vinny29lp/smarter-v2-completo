@@ -14,6 +14,8 @@ import { CONTRATO_APROVADO, faltandoParaContrato, enderecoDoCadastro } from "@/l
 import { validarCadastro } from "@/lib/franquia/cadastro";
 import { gerarContratoPdf } from "@/lib/franquia/contratoPdf";
 import { novoPrazo, linkValido } from "@/lib/franquia/link";
+import { conciliarPix, desfazerPix } from "@/lib/franquia/estados-db";
+import { logAudit, getClientIP } from "@/lib/audit";
 import type { CadastroFranquia } from "@/lib/franquia/cadastro";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +71,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         contratoFormaPagamento: String(b.formaPagamento ?? "").slice(0, 400) || null,
         valorInvestimento: valor,
       } });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (acao === "conciliarPix" || acao === "desfazerPix") {
+      const r = acao === "conciliarPix" ? await conciliarPix(lead.id, session.user.id, corpo) : await desfazerPix(lead.id);
+      if (!r.ok) return NextResponse.json({ error: r.erro }, { status: r.status });
+      logAudit({ userId: session.user.id, role: session.user.role, acao: acao === "conciliarPix" ? "FRANQUIA_PIX_CONCILIADO" : "FRANQUIA_PIX_DESFEITO", modulo: "franquia-crm", detalhes: `lead:${lead.id}`, ip: getClientIP(req) });
       return NextResponse.json({ ok: true });
     }
 

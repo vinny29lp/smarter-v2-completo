@@ -19,6 +19,7 @@ interface StatusData {
   recruitment: TokenStatus;
   marketing: TokenStatus;
   franquiaCrm?: TokenStatus;
+  franquiaEstados?: TokenStatus;
   empresas: EmpresaOpcao[];
 }
 
@@ -138,6 +139,17 @@ export default function IntegracoesPage() {
             status={data.marketing}
             onChanged={() => carregarStatus(data.franchise.id)}
           />
+
+          {isAdmin && data.franquiaEstados && (
+            <ScopeTokenCard
+              titulo="Estados de fechamento de franquia"
+              descricao="Credencial somente leitura para o agente comercial da Matriz conferir contrato enviado, assinatura validada e Pix conciliado. Não dá acesso a dados pessoais."
+              scope="franquia_estados"
+              franchiseId={null}
+              status={data.franquiaEstados}
+              onChanged={() => carregarStatus(data.franchise.id)}
+            />
+          )}
 
           {isAdmin && data.franquiaCrm && (
             <ScopeTokenCard

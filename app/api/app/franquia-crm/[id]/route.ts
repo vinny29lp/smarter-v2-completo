@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-response";
 import { FRANQUIA_PIPELINE } from "@/lib/crm/franquia-pipeline";
 import { nanoid } from "nanoid";
+import { pixDoContrato } from "@/lib/franquia/estados-db";
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
@@ -26,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     });
 
     if (!lead) return NextResponse.json({ error: "Lead não encontrado" }, { status: 404 });
-    return NextResponse.json({ lead });
+    return NextResponse.json({ lead: { ...lead, pix: await pixDoContrato(lead.id, lead.contratoDocId) } });
   } catch (e) {
     return handleApiError(e, "FRANQUIA_CRM_GET");
   }
