@@ -328,7 +328,7 @@ export async function sincronizarAlizo(opts: { horas?: number } = {}) {
     console.error("[alizo-sync] eventos falhou:", e?.status, e?.message);
   }
   const matriz = todas.find(u => u.franchiseKey === CHAVE_MATRIZ);
-  const whatsappMatriz = matriz ? await vigiarWhatsappMatriz(client, matriz.alizoUnitId).catch((e: any) => { console.error("[franquia-sales] status:", e?.message); return "erro"; }) : null;
+  const whatsappMatriz = matriz ? await vigiarWhatsappMatriz(matriz.alizoUnitId).catch((e: any) => { console.error("[franquia-sales] status:", e?.message); return "erro"; }) : null;
   const provisao = await provisionarFranquiasPendentes().catch((e: any) => { console.error("[alizo-provisionar]", e?.message); return { erro: true }; });
   const prospeccao = await prospeccaoRegional().catch((e: any) => { console.error("[alizo-prospeccao]", e?.message); return { erro: true }; });
   const recrutador = await sincronizarRecrutador().catch((e: any) => { console.error("[alizo-recrutador]", e?.message); return { erro: true }; });

@@ -90,18 +90,46 @@ export async function tratarEventoSales(tipo: string, alizoLeadId: string, texto
   return { acao: "franquia_sales" };
 }
 
-/** Número da Matriz fora do ar = anúncio gastando sem ninguém responder. Avisa 1x por dia. */
-export async function vigiarWhatsappMatriz(client: AlizoClient, unitId: string): Promise<string> {
-  const { estado } = normalizarWhatsapp(await client.whatsappStatus(unitId));
-  if (estado === "connected" || estado === "unknown") return estado;
-  const hoje = await prisma.automacaoEnvio.findFirst({ where: { tipo: TIPO_ALERTA, createdAt: { gte: new Date(Date.now() - 24 * 3_600_000) } }, select: { id: true } });
-  if (hoje) return estado;
-  await prisma.automacaoEnvio.create({ data: { tipo: TIPO_ALERTA, refId: unitId, destinatario: "sistema", canal: "interno", detalhe: `WhatsApp da Matriz: ${estado}` } });
+const TIPO_SEM_RESPOSTA = "MATRIZ_WHATSAPP_SEM_RESPOSTA";
+/** Buscas seguidas sem conseguir consultar o número até avisar (a rotina roda a cada 30 min). */
+const FALHAS_PARA_AVISAR = 3;
 
-  const titulo = "📵 WhatsApp da Matriz fora do ar";
-  const msg = "O Sales não está respondendo quem chama pelos anúncios. Reconecte o número e, se demorar, pause as campanhas.";
+/** Avisa a Matriz (sino + e-mail), no máximo 1x por dia. */
+async function alertarMatriz(unitId: string, detalhe: string, titulo: string, msg: string) {
+  const hoje = await prisma.automacaoEnvio.findFirst({ where: { tipo: TIPO_ALERTA, createdAt: { gte: new Date(Date.now() - 24 * 3_600_000) } }, select: { id: true } });
+  if (hoje) return;
+  await prisma.automacaoEnvio.create({ data: { tipo: TIPO_ALERTA, refId: unitId, destinatario: "sistema", canal: "interno", detalhe } });
   const us = await prisma.user.findMany({ where: { role: "FRANQUEADORA", active: true }, select: { id: true, email: true } });
   if (us.length) await prisma.notification.createMany({ data: us.map((u) => ({ userId: u.id, titulo, mensagem: msg, tipo: "franquia_lead", link: "/dashboard/alizo" })) });
-  for (const u of us) await sendMail(u.email, titulo, baseInterno("WhatsApp desconectado", `<p>${msg}</p>`)).catch(() => false);
+  for (const u of us) await sendMail(u.email, titulo, baseInterno(titulo, `<p>${msg}</p>`)).catch(() => false);
+}
+
+/**
+ * Número da Matriz fora do ar = anúncio gastando sem ninguém responder.
+ * Consulta uma vez, com espera curta: a rotina tem 60s e não pode parar por causa disso.
+ */
+export async function vigiarWhatsappMatriz(unitId: string): Promise<string> {
+  const client = criarAlizoClient({ timeoutMs: 5_000, maxTentativas: 1 });
+  if (!client) return "nao_configurado";
+
+  let estado: string;
+  try {
+    estado = normalizarWhatsapp(await client.whatsappStatus(unitId)).estado;
+  } catch (e: any) {
+    console.error("[franquia-sales] status:", e?.status, e?.message);
+    await prisma.automacaoEnvio.create({ data: { tipo: TIPO_SEM_RESPOSTA, refId: unitId, destinatario: "sistema", canal: "interno", detalhe: String(e?.message || "falha").slice(0, 250) } });
+    const falhas = await prisma.automacaoEnvio.count({ where: { tipo: TIPO_SEM_RESPOSTA } });
+    if (falhas >= FALHAS_PARA_AVISAR) {
+      await alertarMatriz(unitId, "Status do WhatsApp da Matriz sem resposta", "⚠️ Não consigo verificar o WhatsApp da Matriz",
+        "A Alizo não responde à consulta do número. Confira no painel dela se ele está conectado e se o Sales está respondendo antes de manter os anúncios no ar.");
+    }
+    return "sem_resposta";
+  }
+
+  await prisma.automacaoEnvio.deleteMany({ where: { tipo: TIPO_SEM_RESPOSTA } });
+  if (estado !== "connected" && estado !== "unknown") {
+    await alertarMatriz(unitId, `WhatsApp da Matriz: ${estado}`, "📵 WhatsApp da Matriz fora do ar",
+      "O Sales não está respondendo quem chama pelos anúncios. Reconecte o número e, se demorar, pause as campanhas.");
+  }
   return estado;
 }

@@ -225,11 +225,11 @@ function qs(q: Record<string, unknown>): string {
 }
 
 /** Cliente configurado pelo ambiente, ou null (sem chave → integração desligada, chamadores fazem no-op). */
-export function criarAlizoClient(): AlizoClient | null {
+export function criarAlizoClient(opts: Pick<AlizoOpcoes, "timeoutMs" | "maxTentativas"> = {}): AlizoClient | null {
   const apiKey = process.env.ALIZO_PARTNER_API_KEY || process.env.ALIZO_PARTNER_API_TOKEN || process.env.SUPPORT_PARTNER_API_TOKEN;
   if (!apiKey) {
     console.warn("[alizo] ALIZO_PARTNER_API_KEY/ALIZO_PARTNER_API_TOKEN ausente — integração desligada (no-op).");
     return null;
   }
-  return new AlizoClient({ baseUrl: process.env.ALIZO_API_BASE_URL || "https://www.alizoai.com", apiKey });
+  return new AlizoClient({ baseUrl: process.env.ALIZO_API_BASE_URL || "https://www.alizoai.com", apiKey, ...opts });
 }
