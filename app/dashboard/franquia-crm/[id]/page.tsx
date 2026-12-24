@@ -223,7 +223,7 @@ export default function FranquiaLeadPage() {
                 <>
                   {lead.email    && <div className="flex items-center gap-2 text-sm"><span className="text-slate-400">✉️</span><span className="text-slate-700">{lead.email}</span></div>}
                   {lead.telefone && <div className="flex items-center gap-2 text-sm"><span className="text-slate-400">📱</span><span className="text-slate-700">{lead.telefone}</span></div>}
-                  {lead.origem   && <div className="flex items-center gap-2 text-sm"><span className="text-slate-400">🌐</span><span className="text-slate-500 capitalize">{lead.origem}</span></div>}
+                  {lead.origem   && <div className="flex items-center gap-2 text-sm"><span className="text-slate-400">🌐</span><span className="text-slate-500 capitalize">{lead.origem === "whatsapp_sales" ? "WhatsApp (Sales)" : lead.origem}</span></div>}
                   {lead.proximaAcao && (
                     <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 text-sm text-yellow-800">
                       📌 <strong>Próx. ação:</strong> {lead.proximaAcao}

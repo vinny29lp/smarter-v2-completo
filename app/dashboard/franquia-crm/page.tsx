@@ -94,6 +94,7 @@ function NovoLeadModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
               <option value="manual">Manual</option>
               <option value="meta_ads">Meta Ads</option>
               <option value="trafego_pago">Tráfego pago (página)</option>
+              <option value="whatsapp_sales">WhatsApp (Sales)</option>
               <option value="cadastro_direto">Cadastro direto (link)</option>
               <option value="indicacao">Indicação</option>
               <option value="organico">Orgânico</option>

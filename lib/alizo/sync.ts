@@ -11,6 +11,7 @@ import { decidirProspeccao, estadoPausa, detalhePausa, TIPO_PAUSA, TIPO_RETOMADA
 import { normalizarRegioes, regiaoComoTexto, regiaoDoDia } from "@/lib/onboarding/regras";
 import { provisionarFranquiasPendentes } from "./provisionar";
 import { tratarEventoLeadFranquia } from "@/lib/franquia/whatsapp-eventos";
+import { capturarSeForFranquia, tratarEventoSales, vigiarWhatsappMatriz } from "@/lib/franquia/whatsapp-entrada";
 import { passarAoSalesAposResposta } from "@/lib/crm/whatsapp-empresas-eventos";
 import { LIMITE_PROSPECCAO_DIA } from "./unidadesRegras";
 import { criarAlizoClient, normalizarTelefone, mascararTelefone, AlizoError } from "./client";
@@ -169,6 +170,11 @@ async function tratarEventoAlizo(ev: { id: string; type: string; unit_id?: strin
   // ── Leads ──
   const alizoLeadId: string | undefined = d.lead_id || d.lead?.id || d.id;
   if (!alizoLeadId) return { motivo: "sem_lead_id" };
+  // Matriz: quem pergunta pela franquia vai para o CRM de Franquias (o Sales atende, a Lia registra).
+  if (franquiaDoEvento === null && ev.type.startsWith("lead.")) {
+    const s = await tratarEventoSales(ev.type, alizoLeadId, String(d.content ?? d.message?.content ?? d.text ?? "").slice(0, 500));
+    if (s) return s;
+  }
   const lead = await prisma.crmLead.findFirst({ where: { alizoLeadId } });
   if (!lead) {
     // Candidato a franqueado contatado pela Lia (WhatsApp automático): resposta pausa a cadência, opt-out bloqueia.
@@ -226,7 +232,7 @@ export async function sincronizarAlizo(opts: { horas?: number } = {}) {
   const client = criarAlizoClient();
   if (!client) return { ok: false, motivo: "alizo_nao_configurado" };
   const desde = new Date(Date.now() - (opts.horas ?? 2) * 3_600_000).toISOString();
-  const resumo = { importados: 0, ignorados: 0, eventos: 0, erros: 0, enviados: 0 };
+  const resumo = { importados: 0, ignorados: 0, eventos: 0, erros: 0, enviados: 0, franquia: 0 };
 
   const todas = await prisma.alizoUnidade.findMany();
   // Franquias bloqueadas/inativas têm a unidade desativada na Alizo (responde 404): não consulta leads delas.
@@ -243,9 +249,13 @@ export async function sincronizarAlizo(opts: { horas?: number } = {}) {
         for (const l of r.leads) {
           // Leads criados pela própria Smarter voltam com source smarter_* — já estão no CRM.
           if (ehOrigemSmarter(l.source)) { resumo.ignorados++; continue; }
-          const existe = await prisma.crmLead.findFirst({ where: { alizoLeadId: l.id }, select: { id: true } });
-          if (existe) { resumo.ignorados++; continue; }
           const maps = l.source === "google_maps";
+          const existe = await prisma.crmLead.findFirst({ where: { alizoLeadId: l.id }, select: { id: true, origem: true, etapa: true, situacao: true } });
+          // Matriz: conversa sobre comprar a franquia vai para o CRM de Franquias, mesmo que tenha começado só com um "oi".
+          if (franchiseId === null && !maps && (!existe || (existe.origem === "whatsapp" && existe.etapa === "novo_lead" && existe.situacao === "ativo"))) {
+            if (await capturarSeForFranquia(client, l)) { resumo.franquia++; continue; }
+          }
+          if (existe) { resumo.ignorados++; continue; }
           const fone = normalizarTelefone(l.phone);
           // Mesmo contato já cadastrado na unidade (ex.: digitado pela equipe)? Só vincula, não duplica.
           if (!maps && fone) {
@@ -317,10 +327,12 @@ export async function sincronizarAlizo(opts: { horas?: number } = {}) {
     resumo.erros++;
     console.error("[alizo-sync] eventos falhou:", e?.status, e?.message);
   }
+  const matriz = todas.find(u => u.franchiseKey === CHAVE_MATRIZ);
+  const whatsappMatriz = matriz ? await vigiarWhatsappMatriz(client, matriz.alizoUnitId).catch((e: any) => { console.error("[franquia-sales] status:", e?.message); return "erro"; }) : null;
   const provisao = await provisionarFranquiasPendentes().catch((e: any) => { console.error("[alizo-provisionar]", e?.message); return { erro: true }; });
   const prospeccao = await prospeccaoRegional().catch((e: any) => { console.error("[alizo-prospeccao]", e?.message); return { erro: true }; });
   const recrutador = await sincronizarRecrutador().catch((e: any) => { console.error("[alizo-recrutador]", e?.message); return { erro: true }; });
-  return { ok: true, ...resumo, provisao, prospeccao, recrutador };
+  return { ok: true, ...resumo, whatsappMatriz, provisao, prospeccao, recrutador };
 }
 
 /**

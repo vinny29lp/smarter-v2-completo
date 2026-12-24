@@ -113,6 +113,7 @@ export async function GET(req: Request) {
  * POST /api/partners/franquia-leads
  * Entrada de lead por integração (Zapier/Make/landing page/Meta via conector). Cria o lead no topo da fila do SDR
  * e não duplica (mesmo e-mail ou telefone vira nota no lead existente).
+ * origem "whatsapp_sales" = o Sales está atendendo: entra em "primeiro contato", sem cadência automática, e avisa a Matriz.
  * Body: { nome, telefone?, email?, cidade?, estado?, origem? ("meta_ads" padrão), referencia?, respostas?: { pergunta: resposta } }
  * Auth: Bearer com escopo "franquia_crm", token de nível rede.
  */
@@ -130,7 +131,7 @@ export async function POST(req: Request) {
     ...(b.respostas && typeof b.respostas === "object" ? Object.entries(b.respostas).slice(0, 10).map(([k, v]) => ({ name: k, values: [v] })) : []),
   ]);
   const origem = typeof b.origem === "string" && /^[a-z_]{2,30}$/.test(b.origem) ? b.origem : "meta_ads";
-  const r = await ingerirLeadFranquia(dados, { origem, referencia: typeof b.referencia === "string" ? b.referencia.slice(0, 120) : undefined });
+  const r = await ingerirLeadFranquia(dados, { origem, referencia: typeof b.referencia === "string" ? b.referencia.slice(0, 120) : undefined, atendidoPeloSales: origem === "whatsapp_sales" });
   if (r.status === "invalido") return apiErr(r.motivo || "Dados inválidos.", 400, "PARTNER_INVALID_PARAM");
   logAudit({ role: "PARTNER", acao: "FRANQUIA_LEAD_ENTRADA_PARCEIRO", modulo: "franquia-crm", detalhes: `lead:${r.leadId} | ${r.status} | origem:${origem} | tokenId:${auth.tokenId}`, ip: getClientIP(req) });
   return apiOk({ status: r.status, leadId: r.leadId }, r.status === "criado" ? 201 : 200);
