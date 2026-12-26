@@ -1,6 +1,6 @@
 # Integração Alizo (Victor) → Lia: fechamento de franquia da Matriz
 
-**Situação: implementado e testado em ambiente isolado. Não publicado.**
+**Situação em 25/12/2026: publicado (commit ed5f1bb), com o envio automático desligado.**
 
 Base: `https://sistema.smarterestagios.com.br`
 
@@ -80,7 +80,7 @@ A Matriz recebe aviso no sistema e por e-mail quando um pedido para. Depois de c
 
 A região é reservada no envio e continua reservada se o envio falhar; liberar no mapa se o negócio não seguir.
 
-## Para publicar (configuração na Vercel)
+## Para ligar o envio automático (configuração na Vercel)
 
 | Variável | Valor |
 |---|---|

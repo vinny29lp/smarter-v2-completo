@@ -1,13 +1,13 @@
 Precisamos finalizar a integração do Victor (agente Sales) com o fechamento de franquia da Smarter Matriz. O Victor conduz a negociação; a Lia, no sistema Smarter, confere e executa as etapas contratuais.
 
-SITUAÇÃO ATUAL: as rotas abaixo estão implementadas e testadas na Smarter, mas AINDA NÃO PUBLICADAS. Desenvolva e teste do seu lado com respostas simuladas. Não chame essas rotas em produção antes de a Smarter avisar que publicou.
+SITUAÇÃO ATUAL: as rotas abaixo estão PUBLICADAS, mas o envio automático de contrato está DESLIGADO: a rota 2 responde automacao_desligada até a Smarter ligar. Desenvolva e teste do seu lado com respostas simuladas. Só use a credencial em produção quando a Smarter entregar o token e indicar um lead fictício.
 
 BASE: https://sistema.smarterestagios.com.br
 
 AUTENTICAÇÃO
 - Header: Authorization: Bearer <token>
 - Token exclusivo de fechamento, apenas da Matriz. Não é o mesmo do mapa, do CRM nem dos estados.
-- A Smarter entregará o token por canal seguro depois da publicação. Guarde somente no cofre de segredos; nunca em prompt, chat ou log.
+- A Smarter entregará o token por canal seguro. Guarde somente no cofre de segredos; nunca em prompt, chat ou log.
 - Crie o campo de configuração "Token de fechamento de franquia (Matriz)".
 
 Respostas de sucesso: { "success": true, "data": {...} }
