@@ -8,11 +8,11 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-response";
-import { enviarParaAutentique, autentiqueConectado, buscarStatusAutentique, criarLinkAssinatura } from "@/lib/autentique";
+import { autentiqueConectado, buscarStatusAutentique, criarLinkAssinatura } from "@/lib/autentique";
 import { gerarToken, APP_URL } from "@/lib/franquia/jornada";
 import { CONTRATO_APROVADO, faltandoParaContrato, enderecoDoCadastro } from "@/lib/franquia/contratoTemplate";
 import { validarCadastro } from "@/lib/franquia/cadastro";
-import { gerarContratoPdf } from "@/lib/franquia/contratoPdf";
+import { enviarContratoFranquia } from "@/lib/franquia/contrato-envio";
 import { novoPrazo, linkValido } from "@/lib/franquia/link";
 import { conciliarPix, desfazerPix } from "@/lib/franquia/estados-db";
 import { logAudit, getClientIP } from "@/lib/audit";
@@ -91,15 +91,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       const dados = { cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c) };
       const falta = faltandoParaContrato(dados);
       if (falta.length) return NextResponse.json({ error: `Preencha antes de enviar: ${falta.join(" e ")}.` }, { status: 409 });
-      const signatarios = [{ email: c.email, nome: c.nome, action: "SIGN" as const }];
-      const smarter = (process.env.FRANQUIA_SIGNATARIO_EMAIL || "").trim();
-      if (smarter) signatarios.push({ email: smarter, nome: process.env.FRANQUIA_SIGNATARIO_NOME || "Smarter Estágios", action: "SIGN" });
-      const pdf = await gerarContratoPdf(dados);
-      const doc = await enviarParaAutentique(`Contrato de Franquia — ${c.nomeUnidade}`, "", signatarios, { buffer: pdf, nomeOriginal: "Contrato-de-Franquia-Smarter.pdf" });
-
-      await prisma.franquiaLead.update({ where: { id: lead.id }, data: { contratoDocId: doc.id, contratoEnviadoEm: new Date(), etapa: "contrato_enviado", etapaChangedAt: new Date() } });
-      await prisma.franquiaNota.create({ data: { leadId: lead.id, tipo: "etapa", texto: "Contrato de franquia enviado para assinatura (Autentique)." } });
-      return NextResponse.json({ ok: true, docId: doc.id });
+      const r = await enviarContratoFranquia(lead.id, { origem: "matriz" });
+      if (r.resultado === "em_andamento") return NextResponse.json({ error: "Este contrato está sendo enviado agora. Aguarde e atualize a tela." }, { status: 409 });
+      if (!("docId" in r)) return NextResponse.json({ error: "O Autentique não confirmou o envio. Confira no painel dele antes de tentar de novo." }, { status: 502 });
+      return NextResponse.json({ ok: true, docId: r.docId });
     }
     return NextResponse.json({ error: "Ação inválida" }, { status: 400 });
   } catch (e) { return handleApiError(e, "FRANQUIA_JORNADA"); }

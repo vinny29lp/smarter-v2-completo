@@ -20,6 +20,7 @@ interface StatusData {
   marketing: TokenStatus;
   franquiaCrm?: TokenStatus;
   franquiaEstados?: TokenStatus;
+  franquiaFechamento?: TokenStatus;
   empresas: EmpresaOpcao[];
 }
 
@@ -147,6 +148,17 @@ export default function IntegracoesPage() {
               scope="franquia_estados"
               franchiseId={null}
               status={data.franquiaEstados}
+              onChanged={() => carregarStatus(data.franchise.id)}
+            />
+          )}
+
+          {isAdmin && data.franquiaFechamento && (
+            <ScopeTokenCard
+              titulo="Fechamento de franquia (ações)"
+              descricao="Credencial do agente comercial da Matriz para obter o link pessoal do lead e pedir o contrato. A Lia só envia quando todas as conferências passam. Guarde apenas no cofre de segredos da Alizo."
+              scope="franquia_fechamento"
+              franchiseId={null}
+              status={data.franquiaFechamento}
               onChanged={() => carregarStatus(data.franchise.id)}
             />
           )}

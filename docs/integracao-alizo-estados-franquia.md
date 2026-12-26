@@ -1,6 +1,6 @@
 # Contrato de integração: estados de fechamento de franquia (Smarter → Alizo)
 
-Situação em 23/12/2026: pronto e testado localmente. **Ainda não publicado.**
+Situação em 23/12/2026: publicado em produção (commit 0a477c0).
 
 ## Endpoint
 
@@ -39,6 +39,7 @@ Somente leitura. A Alizo consulta quando precisar (não há webhook).
         "cadastroReceivedAt": "2027-01-05T13:00:00.000Z",
         "contractSentAt": "2027-01-06T13:00:00.000Z",
         "signatureValidatedAt": "2027-01-08T13:30:00.000Z",
+        "unitActivatedAt": "2027-01-08T13:30:01.000Z",
         "pixReconciledAt": "2027-01-09T14:00:00.000Z",
         "closingAllowed": true
       }
@@ -59,6 +60,7 @@ Cadastro recebido, contrato ainda não enviado:
   "cadastroReceivedAt": "2027-01-05T13:00:00.000Z",
   "contractSentAt": null,
   "signatureValidatedAt": null,
+  "unitActivatedAt": null,
   "pixReconciledAt": null,
   "closingAllowed": false
 }
@@ -73,6 +75,7 @@ Erros: `401` sem credencial válida, `404` lead ou referência desconhecidos, `4
 | `contractId` | existe contrato aceito pelo provedor de assinatura; muda se o documento mudar |
 | `contractSentAt` | o Autentique aceitou o documento. Não confirma entrega na caixa de entrada |
 | `signatureValidatedAt` | o sistema consultou o Autentique e confirmou a assinatura do candidato (consulta a cada 30 min) |
+| `unitActivatedAt` | a unidade do candidato foi criada no sistema (não significa pagamento) |
 | `pixReconciledAt` | a Franqueadora registrou o Pix deste contrato depois de conferir o extrato |
 | `closingAllowed` | os três acima preenchidos para o mesmo contrato |
 

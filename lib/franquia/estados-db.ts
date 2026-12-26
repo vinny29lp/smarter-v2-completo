@@ -4,10 +4,11 @@ import { contractIdDe, idPixValido, montarEstado, normalizarIdPix, TIPO_PIX, typ
 
 const VINCULOS_ALIZO = ["FRANQUIA_SALES", "FRANQUIA_WHATSAPP"];
 const PREFIXO = "alizo:";
-export const SELECT_ESTADO = { id: true, cadastroEm: true, contratoDocId: true, contratoEnviadoEm: true, contratoAssinadoEm: true } as const;
+export const SELECT_ESTADO = { id: true, cadastroEm: true, contratoDocId: true, contratoEnviadoEm: true, contratoAssinadoEm: true, franchiseId: true } as const;
 
-export async function estadosDe(leads: LeadEstado[]): Promise<EstadoNegociacao[]> {
+export async function estadosDe(leads: (LeadEstado & { franchiseId?: string | null })[]): Promise<EstadoNegociacao[]> {
   const contratos = leads.flatMap((l) => (l.contratoDocId ? [contractIdDe(l.id, l.contratoDocId)] : []));
+  const unidades = new Map((await prisma.franchise.findMany({ where: { id: { in: leads.flatMap((l) => (l.franchiseId ? [l.franchiseId] : [])) } }, select: { id: true, createdAt: true } })).map((f) => [f.id, f.createdAt]));
   const [vinculos, pix] = await Promise.all([
     prisma.automacaoEnvio.findMany({
       where: { tipo: { in: VINCULOS_ALIZO }, refId: { in: leads.map((l) => l.id) }, destinatario: { startsWith: PREFIXO } },
@@ -18,7 +19,7 @@ export async function estadosDe(leads: LeadEstado[]): Promise<EstadoNegociacao[]
   const pagos = pix.map((p) => ({ contractId: p.refId, em: p.createdAt }));
   return leads.map((l) => {
     const ids = [...new Set(vinculos.filter((v) => v.refId === l.id).map((v) => v.destinatario.slice(PREFIXO.length)).filter((i) => i !== "pendente"))];
-    return montarEstado(l, ids, pagos);
+    return montarEstado({ ...l, unidadeCriadaEm: l.franchiseId ? unidades.get(l.franchiseId) : null }, ids, pagos);
   });
 }
 

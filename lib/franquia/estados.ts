@@ -17,6 +17,8 @@ export interface LeadEstado {
   contratoDocId: string | null;
   contratoEnviadoEm: Date | null;
   contratoAssinadoEm: Date | null;
+  /** criação da unidade, quando a assinatura já a ativou */
+  unidadeCriadaEm?: Date | null;
 }
 
 export interface EstadoNegociacao {
@@ -27,6 +29,7 @@ export interface EstadoNegociacao {
   cadastroReceivedAt: string | null;
   contractSentAt: string | null;
   signatureValidatedAt: string | null;
+  unitActivatedAt: string | null;
   pixReconciledAt: string | null;
   /** true só com contrato enviado, assinatura validada e Pix conciliado do MESMO contrato. */
   closingAllowed: boolean;
@@ -49,6 +52,7 @@ export function montarEstado(lead: LeadEstado, alizoLeadIds: string[], pix: Arra
     cadastroReceivedAt: iso(lead.cadastroEm),
     contractSentAt: sent,
     signatureValidatedAt: signed,
+    unitActivatedAt: signed ? iso(lead.unidadeCriadaEm) : null,
     pixReconciledAt: paid,
     closingAllowed: !!(sent && signed && paid),
   };

@@ -29,6 +29,7 @@ const SCOPE_LABEL: Record<string, string> = {
   marketing: "Tráfego Pago",
   franquia_crm: "CRM de Franquias (rede)",
   franquia_estados: "Estados de fechamento de franquia (somente leitura)",
+  franquia_fechamento: "Fechamento de franquia (link pessoal e pedido de contrato)",
 };
 
 export async function POST(req: Request) {
@@ -36,14 +37,14 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
 
   const scope = body.scope as PartnerScope;
-  if (scope !== "crm" && scope !== "recruitment" && scope !== "marketing" && scope !== "franquia_crm" && scope !== "franquia_estados") {
+  if (scope !== "crm" && scope !== "recruitment" && scope !== "marketing" && scope !== "franquia_crm" && scope !== "franquia_estados" && scope !== "franquia_fechamento") {
     return apiErr("Escopo inválido.", 400, "INVALID_SCOPE");
   }
 
   // "franquia_crm" é nível rede — não pertence a nenhuma franquia (FranquiaLead
   // não tem franchiseId, ver migration add_franquia_crm_partner_scope) — só a
   // franqueadora pode gerar, e o token nasce sem franchiseId (null).
-  if (scope === "franquia_crm" || scope === "franquia_estados") {
+  if (scope === "franquia_crm" || scope === "franquia_estados" || scope === "franquia_fechamento") {
     if (!isIntegracoesAdmin(session)) {
       return apiErr("Não autorizado.", 403, "FORBIDDEN");
     }

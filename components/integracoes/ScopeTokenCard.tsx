@@ -39,7 +39,7 @@ function CopyButton({ value, label = "Copiar" }: { value: string; label?: string
 interface Props {
   titulo: string;
   descricao: string;
-  scope: "crm" | "recruitment" | "marketing" | "franquia_crm" | "franquia_estados";
+  scope: "crm" | "recruitment" | "marketing" | "franquia_crm" | "franquia_estados" | "franquia_fechamento";
   // null para tokens de nível rede (hoje só "franquia_crm") — não amarrados
   // a nenhuma unidade selecionada no seletor da tela.
   franchiseId: string | null;

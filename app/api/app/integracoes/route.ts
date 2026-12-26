@@ -68,7 +68,7 @@ export async function GET(req: Request) {
     crm: tokenStatus(tokens, "crm"),
     recruitment: tokenStatus(tokens, "recruitment"),
     marketing: tokenStatus(tokens, "marketing"),
-    ...(admin ? { franquiaCrm: tokenStatus(networkTokens, "franquia_crm"), franquiaEstados: tokenStatus(networkTokens, "franquia_estados") } : {}),
+    ...(admin ? { franquiaCrm: tokenStatus(networkTokens, "franquia_crm"), franquiaEstados: tokenStatus(networkTokens, "franquia_estados"), franquiaFechamento: tokenStatus(networkTokens, "franquia_fechamento") } : {}),
     empresas,
   });
 }
