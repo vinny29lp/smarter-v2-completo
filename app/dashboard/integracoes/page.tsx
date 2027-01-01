@@ -21,6 +21,7 @@ interface StatusData {
   franquiaCrm?: TokenStatus;
   franquiaEstados?: TokenStatus;
   franquiaFechamento?: TokenStatus;
+  franquiaSandbox?: TokenStatus;
   empresas: EmpresaOpcao[];
 }
 
@@ -159,6 +160,17 @@ export default function IntegracoesPage() {
               scope="franquia_fechamento"
               franchiseId={null}
               status={data.franquiaFechamento}
+              onChanged={() => carregarStatus(data.franchise.id)}
+            />
+          )}
+
+          {isAdmin && data.franquiaSandbox && (
+            <ScopeTokenCard
+              titulo="Fechamento de franquia (simulação)"
+              descricao="Credencial só para testes do agente comercial. Não alcança leads, contratos, e-mails, território nem unidades reais."
+              scope="franquia_sandbox"
+              franchiseId={null}
+              status={data.franquiaSandbox}
               onChanged={() => carregarStatus(data.franchise.id)}
             />
           )}

@@ -10,7 +10,7 @@
 import { createHash } from "crypto";
 import { prisma } from "@/lib/prisma";
 
-export type PartnerScope = "crm" | "marketing" | "recruitment" | "franquia_crm" | "franquia_estados" | "franquia_fechamento";
+export type PartnerScope = "crm" | "marketing" | "recruitment" | "franquia_crm" | "franquia_estados" | "franquia_fechamento" | "franquia_sandbox";
 
 export function hashPartnerToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -59,7 +59,7 @@ async function findActiveTokenWithScope(req: Request, requiredScope: PartnerScop
  */
 export async function authenticatePartnerCrmToken(
   req: Request,
-  requiredScope: Exclude<PartnerScope, "franquia_crm" | "franquia_estados" | "franquia_fechamento"> = "crm"
+  requiredScope: Exclude<PartnerScope, "franquia_crm" | "franquia_estados" | "franquia_fechamento" | "franquia_sandbox"> = "crm"
 ): Promise<PartnerAuthResult | null> {
   const record = await findActiveTokenWithScope(req, requiredScope);
   // Defensivo: um token com escopo crm/marketing/recruitment deveria sempre
@@ -78,7 +78,7 @@ export async function authenticatePartnerCrmToken(
  */
 export async function authenticatePartnerNetworkToken(
   req: Request,
-  requiredScope: "franquia_crm" | "franquia_estados" | "franquia_fechamento"
+  requiredScope: "franquia_crm" | "franquia_estados" | "franquia_fechamento" | "franquia_sandbox"
 ): Promise<PartnerNetworkAuthResult | null> {
   const record = await findActiveTokenWithScope(req, requiredScope);
   if (!record || record.franchiseId) return null; // token de unidade nunca vale para dados da rede
