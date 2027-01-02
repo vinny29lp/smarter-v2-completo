@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conferirCof, conferirCondicao, conferirTerritorio, lerCondicoes } from "./fechamento-regras";
+import { conferirCof, conferirCondicao, conferirTerritorio, leadLiberado, lerCondicoes } from "./fechamento-regras";
 
 const agora = new Date("2027-01-20T12:00:00Z");
 const lista = lerCondicoes('[{"codigo":"EXP","valor":6000,"formaPagamento":"Pix à vista","validaAte":"2027-12-31"}]');
@@ -42,5 +42,14 @@ describe("território", () => {
     expect(conferirTerritorio({ ...c, ocupacoes: [{ bairro: "Icaraí" }], bairro: "Icarai" })).toEqual(["territorio_bairro_ocupado"]);
     expect(conferirTerritorio({ ...c, ocupacoes: [{ bairro: null }], bairro: "Centro" })).toEqual(["territorio_demarcacao_indefinida"]);
     expect(conferirTerritorio({ ...c, ocupacoes: [], bairro: "Marte" })).toEqual(["bairro_desconhecido"]);
+  });
+});
+
+describe("trava por lead do envio automático", () => {
+  it("sem lista ninguém é liberado", () => {
+    expect(leadLiberado(undefined, "a")).toBe(false);
+    expect(leadLiberado("b, c", "a")).toBe(false);
+    expect(leadLiberado("b, a", "a")).toBe(true);
+    expect(leadLiberado("*", "a")).toBe(true);
   });
 });

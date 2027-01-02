@@ -21,6 +21,7 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
     cidade: c.cidade || "", uf: c.uf || "", regioes: c.regioes || "", enderecoCompleto: c.enderecoCompleto || "",
     regiao: lead.contratoRegiao || "", valor: lead.valorInvestimento != null ? String(lead.valorInvestimento) : "", formaPagamento: lead.contratoFormaPagamento || "",
   });
+  const [isencao, setIsencao] = useState(c.isencaoSistema === true);
   const setCampo = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   async function salvarDados() {
@@ -28,7 +29,7 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
     try {
       const { regiao, valor, formaPagamento, enderecoCompleto, ...cad } = f;
       const r = await fetch(`/api/app/franquia-crm/${lead.id}/jornada`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ acao: "dados", cadastro: { ...c, ...cad }, regiao, valor, formaPagamento, enderecoCompleto }) });
+        body: JSON.stringify({ acao: "dados", cadastro: { ...c, ...cad }, regiao, valor, formaPagamento, enderecoCompleto, isencaoSistema: isencao }) });
       const d = await r.json().catch(() => ({}));
       setMsg(r.ok ? "Dados do contrato salvos." : (d.error || "Erro ao salvar."));
       if (r.ok) onChange();
@@ -96,7 +97,9 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
     ["Cadastro recebido", fmt(lead.cadastroEm)],
     ["Contrato enviado", fmt(lead.contratoEnviadoEm)],
     ["Contrato assinado", fmt(lead.contratoAssinadoEm)],
-    ["Manual enviado", fmt(lead.manualEnviadoEm)],
+    ["Acesso criado", lead.franchiseId ? "sim" : lead.contratoAssinadoEm ? `a partir de ${fmt(new Date(new Date(lead.contratoAssinadoEm).getTime() + 86_400_000).toISOString())}` : null],
+    ["Convite enviado (manual)", fmt(lead.manualEnviadoEm)],
+    ["E-mail recebido", null],
     ["Pix conciliado", fmt(lead.pix?.em ?? null)],
   ];
 
@@ -131,6 +134,7 @@ export function JornadaCard({ lead, onChange }: { lead: JornadaLead; onChange: (
               <label className="block"><span className="text-slate-500">Região de atuação (Victor prospecta)</span><textarea rows={2} value={f.regioes} onChange={setCampo("regioes")} className="w-full rounded border border-slate-300 px-2 py-1" /></label>
               <label className="block"><span className="text-slate-500">Valor negociado da região (R$) *</span><input type="number" step="0.01" value={f.valor} onChange={setCampo("valor")} className="w-full rounded border border-slate-300 px-2 py-1" /></label>
               <label className="block"><span className="text-slate-500">Forma de pagamento *</span><textarea rows={2} value={f.formaPagamento} onChange={setCampo("formaPagamento")} placeholder="Ex.: entrada de R$ 1.500,00 e 3 parcelas de R$ 1.000,00 no PIX" className="w-full rounded border border-slate-300 px-2 py-1" /></label>
+              <label className="flex items-start gap-2"><input type="checkbox" checked={isencao} onChange={(e) => setIsencao(e.target.checked)} /><span className="text-slate-600">A proposta aceita isenta a 1ª mensalidade do sistema (o seguro por estagiário continua sendo cobrado)</span></label>
               <button disabled={busy} onClick={salvarDados} className="w-full rounded bg-slate-800 px-3 py-1.5 font-bold text-white disabled:opacity-50">Salvar dados do contrato</button>
             </div>
           </details>

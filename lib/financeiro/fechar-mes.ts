@@ -10,6 +10,7 @@
  * fora do dia 23 não bloqueia nem duplica o fechamento seguinte.
  */
 import { prisma } from "@/lib/prisma";
+import { isentosNaCompetencia, marcarIsencaoUsada } from "@/lib/franquia/isencao-sistema";
 
 // Executa uma função em paralelo com concorrência máxima controlada (batch size)
 // Exportado: reaproveitado por cobrancaGestaoMensal.ts (mesmo padrão de fechamento).
@@ -82,6 +83,7 @@ export async function fecharMes(force: boolean) {
     select: { franchiseId: true },
   });
   const jaFechadosSet = new Set(jaFechados.map(j => j.franchiseId));
+  const isentos = await isentosNaCompetencia(comp.chave);
 
   // ⚡ ESC-001: Processar em paralelo com batches de 10 (evita timeout de 30s da Vercel)
   // Cada franquia tem seu próprio try/catch: se uma falhar (erro de rede,
@@ -94,8 +96,10 @@ export async function fecharMes(force: boolean) {
     const ativos = f.contracts.length;
     const taxaAdmin = ativos * 13;
     const cobrarMens = f.cobrarMensalidade ?? true;
-    const mensalidade = cobrarMens ? (f.mensalidade ?? 250) : 0;
+    const isento = isentos.has(f.id);
+    const mensalidade = cobrarMens && !isento ? (f.mensalidade ?? 250) : 0;
     const total = mensalidade + taxaAdmin;
+    if (isento && cobrarMens && !jaFechadosSet.has(f.id)) await marcarIsencaoUsada(f.id, comp.chave);
 
     if (total === 0) {
       return { franchise: f.name, total: 0, skipped: true, reason: "Valor zerado" };
@@ -189,10 +193,11 @@ export async function previewFechamento() {
     },
   });
 
+  const isentos = await isentosNaCompetencia(comp.chave);
   const preview = franchises.map(f => {
     const ativos = f.contracts.length;
     const taxaAdmin = ativos * 13;
-    const mensalidade = (f.cobrarMensalidade ?? true) ? (f.mensalidade ?? 250) : 0;
+    const mensalidade = (f.cobrarMensalidade ?? true) && !isentos.has(f.id) ? (f.mensalidade ?? 250) : 0;
     const total = mensalidade + taxaAdmin;
     const diaVenc = Math.min(Math.max((f as any).diaVencimentoTaxa ?? 10, 1), 28);
     return {

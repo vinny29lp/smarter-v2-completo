@@ -66,7 +66,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       if (valor !== null && (!isFinite(valor) || valor < 0)) return NextResponse.json({ error: "Valor inválido." }, { status: 400 });
       if (lead.contratoDocId) return NextResponse.json({ error: "O contrato já foi enviado; os dados não podem mais ser alterados." }, { status: 409 });
       await prisma.franquiaLead.update({ where: { id: lead.id }, data: {
-        cadastro: { ...v.dados, enderecoCompleto: String(b.enderecoCompleto ?? "").slice(0, 250) || undefined } as any,
+        cadastro: { ...v.dados, enderecoCompleto: String(b.enderecoCompleto ?? "").slice(0, 250) || undefined, isencaoSistema: b.isencaoSistema === true } as any,
         contratoRegiao: String(b.regiao ?? "").slice(0, 150) || null,
         contratoFormaPagamento: String(b.formaPagamento ?? "").slice(0, 400) || null,
         valorInvestimento: valor,
@@ -82,13 +82,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     }
 
     if (acao === "contrato") {
-      if (!CONTRATO_APROVADO) return NextResponse.json({ error: "Envio bloqueado: o modelo do contrato de franquia ainda não foi aprovado/configurado (FRANQUIA_CONTRATO_LIBERADO)." }, { status: 409 });
+      if (!CONTRATO_APROVADO) return NextResponse.json({ error: "Envio bloqueado: a versão atual do modelo de contrato ainda não foi aprovada." }, { status: 409 });
       if (lead.contratoDocId) return NextResponse.json({ error: "O contrato deste lead já foi enviado." }, { status: 409 });
       const c = lead.cadastro as unknown as CadastroFranquia | null;
       if (!c) return NextResponse.json({ error: "O candidato ainda não preencheu o cadastro de fechamento." }, { status: 409 });
       if (!(await autentiqueConectado())) return NextResponse.json({ error: "Autentique não está conectado." }, { status: 503 });
 
-      const dados = { cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c) };
+      const dados = { cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c), isencaoSistema: (lead.cadastro as any)?.isencaoSistema === true };
       const falta = faltandoParaContrato(dados);
       if (falta.length) return NextResponse.json({ error: `Preencha antes de enviar: ${falta.join(" e ")}.` }, { status: 409 });
       const r = await enviarContratoFranquia(lead.id, { origem: "matriz" });

@@ -699,7 +699,7 @@ export async function enviarMiniutaPropriaParaSmarter(params: {
 
 // ── Franquia vendida: contrato assinado → boas-vindas + credenciais + trilha ──
 export async function enviarManualImplantacao(params: {
-  email: string; nome: string; nomeUnidade: string; senha: string; manualUrl: string;
+  email: string; nome: string; nomeUnidade: string; senha?: string; manualUrl: string;
 }): Promise<boolean> {
   const primeiro = params.nome.trim().split(/\s+/)[0];
   const p = 'style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 14px"';
@@ -718,7 +718,7 @@ export async function enviarManualImplantacao(params: {
       <div class="label">Seu acesso ao sistema</div>
       <div style="margin-top:8px">
         <div class="label">E-mail de login</div><div class="value">${params.email}</div>
-        <div class="label" style="margin-top:8px">Senha temporária</div><div class="value">${params.senha}</div>
+        ${params.senha ? `<div class="label" style="margin-top:8px">Senha temporária</div><div class="value">${params.senha}</div>` : `<div class="label" style="margin-top:8px">Senha</div><div class="value">a que você já usa</div>`}
       </div>
     </div>
     <a href="${APP_URL}/login" class="btn">Entrar e começar o treinamento →</a>

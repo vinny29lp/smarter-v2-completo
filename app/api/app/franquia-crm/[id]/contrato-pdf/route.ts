@@ -17,6 +17,6 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   const lead = await prisma.franquiaLead.findUnique({ where: { id: params.id } });
   const c = lead?.cadastro as unknown as CadastroFranquia | null;
   if (!lead || !c) return NextResponse.json({ error: "Lead sem cadastro de fechamento." }, { status: 404 });
-  const pdf = await gerarContratoPdf({ cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c) });
+  const pdf = await gerarContratoPdf({ cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c), isencaoSistema: (lead.cadastro as any)?.isencaoSistema === true });
   return new NextResponse(new Uint8Array(pdf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Contrato-Franquia-${c.nomeUnidade.replace(/[^\w-]+/g, "-")}-conferencia.pdf"`, "Cache-Control": "no-store" } });
 }

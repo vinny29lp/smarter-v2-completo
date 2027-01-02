@@ -17,8 +17,8 @@ const PASSOS: { t: string; d: string }[] = [
 ];
 
 export default async function Manual({ params }: { params: { token: string } }) {
-  const lead = await prisma.franquiaLead.findUnique({ where: { tokenPublico: params.token }, select: { nomeCompleto: true, contratoAssinadoEm: true } });
-  if (!lead || !lead.contratoAssinadoEm) notFound();
+  const lead = await prisma.franquiaLead.findUnique({ where: { tokenPublico: params.token }, select: { nomeCompleto: true, contratoAssinadoEm: true, franchiseId: true } });
+  if (!lead || !lead.contratoAssinadoEm || !lead.franchiseId) notFound();
   return (
     <main className="min-h-screen bg-[#f0f4f8] p-4 md:p-8 font-sans">
       <div className="mx-auto max-w-3xl space-y-4">

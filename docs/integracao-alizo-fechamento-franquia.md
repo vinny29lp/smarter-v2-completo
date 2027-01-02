@@ -65,6 +65,7 @@ Mesmo formato da resposta do POST:
 | `automacao_desligada` | Nada foi feito |
 | `enviando` | Nada confirmado; consultar de novo |
 | `aguardando_assinatura` | Contrato enviado para o e-mail do cadastro |
+| `aguardando_liberacao` | Assinatura validada. Acesso ao sistema e ao treinamento a partir de `availableAt` (24h) |
 | `unidade_ativada` | Unidade criada. Com `email_de_acesso_nao_confirmado`, não afirmar que o e-mail chegou |
 | `revisao_humana` | A equipe vai conferir; não prometer prazo |
 
@@ -85,8 +86,10 @@ A região é reservada no envio e continua reservada se o envio falhar; liberar 
 | Variável | Valor |
 |---|---|
 | `FRANQUIA_FECHAMENTO_AUTO_ATIVO` | `true` para ligar o envio automático |
-| `FRANQUIA_CONDICOES_APROVADAS` | `[{"codigo":"...","valor":0,"formaPagamento":"...","validaAte":"AAAA-MM-DD"}]` |
+| `FRANQUIA_CONDICOES_APROVADAS` | `[{"codigo":"...","valor":0,"formaPagamento":"...","validaAte":"AAAA-MM-DD","isencaoPrimeiroMesSistema":false}]` |
 | `FRANQUIA_COF_VERSAO` | versão da COF publicada (padrão `07/2026`) |
+| `FRANQUIA_CONTRATO_VERSAO_APROVADA` | `2027-01`, só depois da aprovação jurídica da minuta |
+| `FRANQUIA_FECHAMENTO_LEADS` | ids dos leads liberados para envio automático; vazio = nenhum, `*` = todos |
 
 Sem as duas primeiras, nenhum contrato sai sozinho. Ao trocar o PDF da COF, atualizar a versão. Downloads anteriores à publicação não têm versão registrada: esses leads precisam abrir a COF de novo.
 

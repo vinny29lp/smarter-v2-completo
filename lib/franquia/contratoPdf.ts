@@ -89,7 +89,7 @@ export function gerarContratoPdf(d: DadosContrato): Promise<Buffer> {
       doc.fillColor("#222").font("Helvetica").fontSize(7.5)
         .text("|DIREITOS: ", M.l, H - 45, { continued: true, lineBreak: false })
         .font("Helvetica-Oblique").text("Smarter Estágios FRANCHISING", { continued: true, lineBreak: false })
-        .font("Helvetica").text(" | CONTRATO DE FRANQUIA EMPRESARIAL | REVISÃO AGOSTO 2023 |", { continued: false, lineBreak: false });
+        .font("Helvetica").text(" | CONTRATO DE FRANQUIA EMPRESARIAL | REVISÃO JANEIRO 2027 |", { continued: false, lineBreak: false });
       doc.text(`Página: ${i + 1}`, W - M.r - 70, H - 45, { width: 66, align: "right", lineBreak: false });
       doc.page.margins.bottom = prev;
     }

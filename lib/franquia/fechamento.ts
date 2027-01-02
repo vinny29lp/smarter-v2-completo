@@ -2,16 +2,17 @@
  * Fechamento automático (Projeto de Expansão): a Alizo pede, a Lia confere e envia o contrato.
  * Só o caso sem nenhuma pendência é enviado; o resto vira revisão humana. Nada é dado como feito sem confirmação no banco.
  */
+import { ESPERA_ATIVACAO_MS } from "./jornada";
 import { prisma } from "@/lib/prisma";
 import { sendMail, baseInterno } from "@/lib/email";
 import { autentiqueConectado } from "@/lib/autentique";
 import { capacidade } from "@/lib/territorio/capacidade";
-import { CONTRATO_APROVADO } from "./contratoTemplate";
+import { CONTRATO_APROVADO, faltandoParaContrato } from "./contratoTemplate";
 import { validarCadastro, semUf, type CadastroFranquia } from "./cadastro";
 import { contractIdDe } from "./estados";
 import { pixDoContrato } from "./estados-db";
 import { enviarContratoFranquia, lerTrava } from "./contrato-envio";
-import { conferirCof, conferirCondicao, conferirTerritorio, lerCondicoes, PROJETO_EXPANSAO } from "./fechamento-regras";
+import { conferirCof, conferirCondicao, conferirTerritorio, leadLiberado, lerCondicoes, PROJETO_EXPANSAO } from "./fechamento-regras";
 
 export const TIPO_COF = "FRANQUIA_COF_ENTREGUE";
 const TIPO_REVISAO = "FRANQUIA_REVISAO";
@@ -38,7 +39,7 @@ async function revisar(leadId: string, motivos: string[]) {
 
 export interface StatusFechamento {
   leadId: string;
-  status: "aguardando_cadastro" | "pronto_para_pedido" | "enviando" | "aguardando_assinatura" | "unidade_ativada" | "revisao_humana";
+  status: "aguardando_cadastro" | "pronto_para_pedido" | "enviando" | "aguardando_assinatura" | "aguardando_liberacao" | "unidade_ativada" | "revisao_humana";
   reviewReasons: string[];
   contractId: string | null;
   contractSentAt: string | null;
@@ -48,7 +49,7 @@ export interface StatusFechamento {
 }
 
 /** Sempre derivado do que está gravado. */
-export async function statusFechamento(leadId: string): Promise<StatusFechamento | null> {
+export async function statusFechamento(leadId: string): Promise<(StatusFechamento & { availableAt?: string }) | null> {
   const l = await prisma.franquiaLead.findUnique({ where: { id: leadId } });
   if (!l) return null;
   const trava = await lerTrava(leadId);
@@ -65,6 +66,8 @@ export async function statusFechamento(leadId: string): Promise<StatusFechamento
   const r = (status: StatusFechamento["status"], reviewReasons: string[] = []) => ({ ...base, status, reviewReasons });
 
   if (l.contratoAssinadoEm) {
+    const liberaEm = l.contratoAssinadoEm.getTime() + ESPERA_ATIVACAO_MS;
+    if (!unidade && Date.now() < liberaEm) return { ...r("aguardando_liberacao"), availableAt: new Date(liberaEm).toISOString() };
     if (!unidade) return r("revisao_humana", ["ativacao_da_unidade_nao_confirmada"]);
     return r("unidade_ativada", l.manualEnviadoEm ? [] : ["email_de_acesso_nao_confirmado"]);
   }
@@ -96,7 +99,7 @@ export async function pedirFechamento(leadId: string, p: PedidoFechamento, agora
     if (atual.status === "revisao_humana") await revisar(leadId, atual.reviewReasons);
     return atual;
   }
-  if (!fechamentoLigado() || !CONTRATO_APROVADO || !(await autentiqueConectado())) return { ...atual, status: "automacao_desligada" };
+  if (!fechamentoLigado() || !leadLiberado(process.env.FRANQUIA_FECHAMENTO_LEADS, leadId) || !CONTRATO_APROVADO || !(await autentiqueConectado())) return { ...atual, status: "automacao_desligada" };
 
   const lead = (await prisma.franquiaLead.findUnique({ where: { id: leadId } }))!;
   if (!lead.cadastro) return { ...atual, status: "aguardando_cadastro", reviewReasons: [] };
@@ -132,6 +135,7 @@ export async function pedirFechamento(leadId: string, p: PedidoFechamento, agora
     bairro: p.territorio.bairro, bairrosConhecidos: bairros.map((b) => b.nome),
   }));
 
+  if (cond.condicao && faltandoParaContrato({ cadastro: c, valor: cond.condicao.valor, formaPagamento: cond.condicao.formaPagamento }).length) motivos.push("condicao_com_data_vencida");
   if (motivos.length) return parar(motivos);
   // Só o prazo da COF falta: não é exceção, é esperar e repetir o pedido.
   if (!cof.ok && cof.motivo === "aguardando_prazo_cof") return { ...atual, status: "aguardando_prazo_cof", reviewReasons: [], availableAt: cof.liberadoEm.toISOString() };
@@ -156,7 +160,7 @@ export async function pedirFechamento(leadId: string, p: PedidoFechamento, agora
   }
 
   const regiao = `${p.territorio.bairro ? `${p.territorio.bairro}, ` : ""}${muni.nome} - ${muni.uf}`;
-  await prisma.franquiaLead.update({ where: { id: leadId }, data: { valorInvestimento: cond.condicao!.valor, contratoFormaPagamento: cond.condicao!.formaPagamento, contratoRegiao: regiao, codigoIbge: muni.codigoIbge } });
+  await prisma.franquiaLead.update({ where: { id: leadId }, data: { cadastro: { ...(lead.cadastro as any), isencaoSistema: cond.condicao!.isencaoPrimeiroMesSistema === true }, valorInvestimento: cond.condicao!.valor, contratoFormaPagamento: cond.condicao!.formaPagamento, contratoRegiao: regiao, codigoIbge: muni.codigoIbge } });
 
   const r = await enviarContratoFranquia(leadId, { origem: "alizo", condicao: p.condicao.codigo, requestId: p.requestId });
   const depois = (await statusFechamento(leadId))!;

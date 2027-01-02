@@ -62,7 +62,7 @@ export async function enviarContratoFranquia(
   const c = lead.cadastro as unknown as CadastroFranquia;
   let pdf: Buffer;
   try {
-    pdf = await gerarContratoPdf({ cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c) });
+    pdf = await gerarContratoPdf({ cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c), isencaoSistema: (lead.cadastro as any)?.isencaoSistema === true });
   } catch (e) {
     await prisma.automacaoEnvio.deleteMany({ where: { id: travaId(leadId) } }); // nada saiu
     throw e;

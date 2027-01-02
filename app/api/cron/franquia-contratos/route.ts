@@ -19,8 +19,8 @@ export async function GET(req: Request) {
     const r = await verificarContratosPendentes();
     // Registro de acompanhamento: só quando há contrato pendente ou erro (evita 48 linhas/dia à toa).
     // Prova que o cron rodou e o que ele encontrou.
-    if (r.verificados > 0 || r.erros > 0) {
-      const detalhe = `Cron franquia-contratos (${isCron ? "agendado" : "manual"}): verificados=${r.verificados} ativados=${r.ativados} erros=${r.erros}`;
+    if (r.verificados > 0 || r.ativados > 0 || r.erros > 0) {
+      const detalhe = `Cron franquia-contratos (${isCron ? "agendado" : "manual"}): verificados=${r.verificados} assinados=${r.assinados} ativados=${r.ativados} erros=${r.erros}`;
       console.log(`[franquia-contratos] ${detalhe}`);
       await prisma.automacaoEnvio.create({ data: { tipo: "CRON_FRANQUIA_CONTRATOS", refId: new Date().toISOString().slice(0, 16), destinatario: "sistema", canal: "interno", detalhe } }).catch(() => {});
     }

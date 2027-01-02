@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { paragrafosContrato, faltandoParaContrato, localEData } from "./contratoTemplate";
+import { paragrafosContrato, faltandoParaContrato, localEData, contratoLiberado, MODELO_VERSAO } from "./contratoTemplate";
 import { gerarContratoPdf } from "./contratoPdf";
 
 const cadastro = { nome: "Ana Souza", cpf: "52998224725", email: "a@x.com", telefone: "21999990000", nomeUnidade: "Smarter Niterói", cidade: "Niterói", uf: "RJ", regioes: "Niterói", endereco: "Rua A, 10", cep: "24000000" };
@@ -30,5 +30,28 @@ describe("contrato de franquia", () => {
     const buf = await gerarContratoPdf(d);
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(buf.length).toBeGreaterThan(20_000);
+  });
+  const plano = (x: object) => paragrafosContrato({ ...d, valor: 6000, ...x }).map(p => p.trechos.map(t => t.t).join("")).join("\n");
+  it("reflete as condições do Projeto de Expansão", () => {
+    const t = plano({});
+    expect(t).toContain("o valor total de R$ 6.000,00 (seis mil reais)");
+    expect(t).toContain("taxa mensal de R$ 250,00"); expect(t).toContain("R$ 13,00 (treze reais) por estagiário ativo"); expect(t).toContain("seguro obrigatório");
+    expect(t).toContain("Não há cobrança de royalties"); expect(t).toContain("Lei nº 13.966");
+    expect(t).not.toMatch(/8\.955|SMARTER ONE|1\.320|1\.500,00|A\.vidades|\.po |testemunhas|60 \(sessenta\) meses|100\.000|isenta a primeira/);
+  });
+  it("isenção só quando está na proposta, e não alcança o seguro", () => {
+    const t = plano({ isencaoSistema: true });
+    expect(t).toContain("isenta a primeira mensalidade do sistema"); expect(t).toContain("não se aplica ao seguro obrigatório");
+  });
+  it("recusa data de pagamento vencida", () => {
+    expect(faltandoParaContrato({ ...d, formaPagamento: "Pix com vencimento dia 10/11/2026." })).toHaveLength(1);
+    expect(faltandoParaContrato({ ...d, formaPagamento: "Pix com vencimento dia 10/12/2026." })).toEqual([]);
+  });
+  it("só libera com a versão atual aprovada", () => {
+    const env = { FRANQUIA_CONTRATO_LIBERADO: "true" };
+    expect(contratoLiberado(env)).toBe(false);
+    expect(contratoLiberado({ ...env, FRANQUIA_CONTRATO_VERSAO_APROVADA: "2023-08" })).toBe(false);
+    expect(contratoLiberado({ ...env, FRANQUIA_CONTRATO_VERSAO_APROVADA: MODELO_VERSAO })).toBe(true);
+    expect(contratoLiberado({ FRANQUIA_CONTRATO_VERSAO_APROVADA: MODELO_VERSAO })).toBe(false);
   });
 });

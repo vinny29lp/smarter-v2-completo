@@ -3,7 +3,13 @@
 export const PROJETO_EXPANSAO = "PROJETO_EXPANSAO";
 export const PRAZO_COF_DIAS = 10; // Lei 13.966/2019: COF entregue ao menos 10 dias antes de assinar ou pagar
 
-export interface CondicaoAprovada { codigo: string; valor: number; formaPagamento: string; validaAte?: string }
+/** Envio automático só para os leads listados em FRANQUIA_FECHAMENTO_LEADS (ids separados por vírgula; "*" = todos). Vazio = nenhum. */
+export function leadLiberado(lista: string | undefined | null, leadId: string): boolean {
+  const ids = (lista || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return ids.includes("*") || ids.includes(leadId);
+}
+
+export interface CondicaoAprovada { codigo: string; valor: number; formaPagamento: string; validaAte?: string; isencaoPrimeiroMesSistema?: boolean }
 
 /** FRANQUIA_CONDICOES_APROVADAS (JSON). Vazio ou inválido = nenhuma condição aprovada (tudo vai para revisão). */
 export function lerCondicoes(json: string | undefined | null): CondicaoAprovada[] {

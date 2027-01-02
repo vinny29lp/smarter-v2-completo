@@ -29,7 +29,9 @@ export async function GET(_req: Request, { params }: { params: { token: string }
         if (r.ok) return pdfResp(await r.arrayBuffer(), "Contrato-de-Franquia-Smarter-assinado.pdf");
       }
     } catch (e: any) { console.error("[contrato-pdf] assinado indisponível:", e?.message); }
+    // Nunca regenerar um contrato assinado: o modelo atual pode ser diferente do que a pessoa assinou.
+    return NextResponse.json({ error: "O contrato assinado está indisponível no momento. Tente novamente em alguns minutos." }, { status: 503 });
   }
-  const pdf = await gerarContratoPdf({ cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c), dataContrato: lead.contratoEnviadoEm ?? undefined });
+  const pdf = await gerarContratoPdf({ cadastro: c, regiao: lead.contratoRegiao, valor: lead.valorInvestimento, formaPagamento: lead.contratoFormaPagamento, enderecoCompleto: (lead.cadastro as any)?.enderecoCompleto || enderecoDoCadastro(c), dataContrato: lead.contratoEnviadoEm ?? undefined, isencaoSistema: (lead.cadastro as any)?.isencaoSistema === true });
   return pdfResp(pdf, "Contrato-de-Franquia-Smarter.pdf");
 }
