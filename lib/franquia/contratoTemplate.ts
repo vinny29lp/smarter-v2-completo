@@ -8,7 +8,7 @@ import { CLAUSULAS } from "./contratoClausulas";
 import { reaisPorExtenso, formatarReais } from "./extenso";
 
 /** Muda sempre que o texto das cláusulas mudar: a aprovação vale só para a versão conferida. */
-export const MODELO_VERSAO = "2027-01";
+export const MODELO_VERSAO = "2027-01-r1";
 /** O envio exige a liberação e a aprovação DESTA versão. A Franqueadora vai com carimbo e assinatura no PDF. */
 export const contratoLiberado = (env: Record<string, string | undefined> = process.env) =>
   env.FRANQUIA_CONTRATO_LIBERADO === "true" && env.FRANQUIA_CONTRATO_VERSAO_APROVADA === MODELO_VERSAO;
